@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { supabase } from './supabase';
 import { NEXORA_HOME_IMAGE } from './nexora-home-image';
 import {
-  Activity, Code2, KeyRound, Binary, Fingerprint, Globe, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays, Check,
+  Activity, Code2, KeyRound, Binary, Fingerprint, Globe, Terminal, Braces, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays, Check,
   CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, FileText, Filter, FolderGit2, FolderKanban, Github, LayoutDashboard,
   ListTodo, LogOut, Menu, MoreHorizontal, Plus, Search, Settings, ShieldCheck,
@@ -146,7 +146,7 @@ console.log(greet("Nexora"));
   const copy=async(value:string)=>{try{await navigator.clipboard.writeText(value);setCopied(true);window.setTimeout(()=>setCopied(false),1500);}catch{setOutput('Copie indisponible dans ce navigateur.');}};
   const formatJson=()=>{try{const parsed=JSON.parse(json);setOutput(JSON.stringify(parsed,null,2));}catch(e){setOutput('JSON invalide : '+(e instanceof Error?e.message:'erreur de syntaxe'));}};
   const decodeJwt=()=>{try{const part=jwt.trim().split('.')[1];if(!part)throw new Error('Format JWT incomplet');const normalized=part.replace(/-/g,'+').replace(/_/g,'/');const decoded=decodeURIComponent(Array.from(atob(normalized.padEnd(Math.ceil(normalized.length/4)*4,'='))).map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''));setOutput(JSON.stringify(JSON.parse(decoded),null,2));}catch(e){setOutput('Impossible de décoder ce JWT : '+(e instanceof Error?e.message:'format invalide'));}};
-  const convertBase=()=>{try{if(baseMode==='encode')setOutput(btoa(unescape(encodeURIComponent(base)));else setOutput(decodeURIComponent(escape(atob(base.trim()))));}catch{setOutput('Valeur Base64 invalide ou encodage non pris en charge.');}};
+  const convertBase=()=>{try{if(baseMode==='encode')setOutput(btoa(unescape(encodeURIComponent(base))));else setOutput(decodeURIComponent(escape(atob(base.trim()))));}catch{setOutput('Valeur Base64 invalide ou encodage non pris en charge.');}};
   const generateUuid=()=>{const value=crypto.randomUUID();setUuid(value);setOutput(value);};
   const convertTime=()=>{const n=Number(stamp);if(!Number.isFinite(n)){setOutput('Saisissez un timestamp valide.');return;}const ms=String(stamp).length<=10?n*1000:n;const d=new Date(ms);setOutput(Number.isNaN(d.getTime())?'Timestamp invalide':d.toISOString()+'\\n'+d.toLocaleString('fr-FR'));};
   const testApi=async()=>{setApiBusy(true);setApiResult('Requête en cours…');try{const response=await fetch(apiUrl,{method:apiMethod,headers:{Accept:'application/json','Content-Type':'application/json'},...(apiMethod==='POST'?{body:apiBody||'{}'}:{}) ,credentials:'omit',mode:'cors'});const body=await response.text();let formatted=body;try{formatted=JSON.stringify(JSON.parse(body),null,2);}catch{}setApiResult('HTTP '+response.status+' '+response.statusText+'\\n'+formatted.slice(0,16000));}catch(e){setApiResult('Échec de la requête : '+(e instanceof Error?e.message:'erreur réseau')+'\\nVérifiez l’URL, le CORS et la disponibilité du serveur.');}finally{setApiBusy(false);}};
