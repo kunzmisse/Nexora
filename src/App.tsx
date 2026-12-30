@@ -231,14 +231,15 @@ function AppShell({session}:{session:any}) {
   const [publicProfile,setPublicProfile]=useState<{display_name:string;avatar_url:string|null;bio:string}|null>(null);
   useEffect(()=>{
     if(!supabase||!user?.id){setPublicProfile(null);return;}
+    const client=supabase;
     let active=true;
     const loadPublicProfile=async()=>{
-      const {data}=await supabase.from('nexora_profiles').select('display_name,avatar_url,bio').eq('user_id',user.id).maybeSingle();
+      const {data}=await client.from('nexora_profiles').select('display_name,avatar_url,bio').eq('user_id',user.id).maybeSingle();
       if(active&&data)setPublicProfile(data);
     };
     void loadPublicProfile();
-    const channel=supabase.channel('nexora-app-profile-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'nexora_profiles',filter:'user_id=eq.'+user.id},()=>{void loadPublicProfile();}).subscribe();
-    return()=>{active=false;supabase.removeChannel(channel);};
+    const channel=client.channel('nexora-app-profile-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'nexora_profiles',filter:'user_id=eq.'+user.id},()=>{void loadPublicProfile();}).subscribe();
+    return()=>{active=false;client.removeChannel(channel);};
   },[user?.id]);
   const loadNotifications=useCallback(async()=>{if(!supabase||!user?.id)return;const {data,error}=await supabase.from('nexora_notifications').select('*').order('created_at',{ascending:false}).limit(100);if(!error)setNotifications(data||[]);},[user?.id]);
   useEffect(()=>{loadNotifications();},[loadNotifications]);
