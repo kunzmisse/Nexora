@@ -6,7 +6,7 @@ import {
   CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, FileText, Filter, FolderGit2, FolderKanban, Github, LayoutDashboard,
   ListTodo, LogOut, Menu, MoreHorizontal, Plus, Search, Settings, ShieldCheck,
-  Sparkles, Tag, Users, X, Zap
+  Sparkles, Tag, Users, X, Zap, Copy, Trash2, Crown, UserPlus
 } from 'lucide-react';
 
 type Project = {
@@ -20,11 +20,11 @@ type Task = {
 };
 type Note = { id: string; project_id: string | null; owner_id: string; title: string; body: string; created_at: string };
 type Repo = { id: number; name: string; full_name: string; html_url: string; description: string | null; private: boolean; language: string | null; default_branch: string; updated_at: string };
-type Page = 'overview'|'projects'|'tasks'|'calendar'|'notes'|'github'|'team'|'settings';
+type Page = 'overview'|'projects'|'tasks'|'calendar'|'notes'|'github'|'team'|'settings'|'admin';
 
 const pageTitles: Record<Page,string> = {
   overview:'Vue d’ensemble', projects:'Projets', tasks:'Tâches', calendar:'Calendrier',
-  notes:'Notes & documents', github:'Dépôts GitHub', team:'Équipe', settings:'Paramètres'
+  notes:'Notes & documents', github:'Dépôts GitHub', team:'Équipe', settings:'Paramètres', admin:'Administration'
 };
 const projectColors = ['violet','blue','pink','cyan','amber'];
 const formatDate = (value: string | null) => value ? new Date(value + (value.length===10?'T12:00:00':'' )).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) : 'Sans échéance';
@@ -109,7 +109,7 @@ function AuthGate({children}:{children:(session:any)=>ReactNode}) {
 }
 
 function AppShell({session}:{session:any}) {
-  const [page,setPage]=useState<Page>(()=>{const key=window.location.hash.replace('#/','') as Page;return ['overview','projects','tasks','calendar','notes','github','team','settings'].includes(key)?key:'overview';});
+  const [page,setPage]=useState<Page>(()=>{const key=window.location.hash.replace('#/','') as Page;return ['overview','projects','tasks','calendar','notes','github','team','settings','admin'].includes(key)?key:'overview';});
   const [mobileNav,setMobileNav]=useState(false);
   const [projects,setProjects]=useState<Project[]>([]);
   const [tasks,setTasks]=useState<Task[]>([]);
@@ -134,6 +134,17 @@ function AppShell({session}:{session:any}) {
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const [profileMenu,setProfileMenu]=useState(false);
+  const isAdmin=userRole(session)==='admin';
+  const [adminStats,setAdminStats]=useState<any>(null);
+  const [adminError,setAdminError]=useState('');
+  const [teams,setTeams]=useState<any[]>([]);
+  const [teamMembers,setTeamMembers]=useState<any[]>([]);
+  const [teamInvites,setTeamInvites]=useState<any[]>([]);
+  const [teamName,setTeamName]=useState('');
+  const [inviteEmail,setInviteEmail]=useState('');
+  const [inviteRole,setInviteRole]=useState<'member'|'admin'>('member');
+  const [activeTeam,setActiveTeam]=useState('');
+  const [inviteLink,setInviteLink]=useState('');
   const user=session?.user;
   const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Utilisateur';
   const initials=displayName.slice(0,1).toUpperCase();
@@ -149,9 +160,13 @@ function AppShell({session}:{session:any}) {
     if(!p.error)setProjects((p.data||[]) as Project[]);
     if(!t.error)setTasks((t.data||[]) as Task[]);
     if(!n.error)setNotes((n.data||[]) as Note[]);
+    const tm=await supabase.from('nexora_team_members').select('team_id,role,nexora_teams(id,name,owner_id,created_at)').eq('user_id',user.id);
+    if(!tm.error){const rows=(tm.data||[]).map((x:any)=>({...x.nexora_teams,role:x.role})).filter(Boolean);setTeams(rows);if(rows.length&&!activeTeam)setActiveTeam(rows[0].id);}
     setLoading(false);
   },[user?.id]);
   useEffect(()=>{loadData();},[loadData]);
+  useEffect(()=>{if(isAdmin&&supabase)supabase.rpc('nexora_admin_overview').then(({data,error}:any)=>{if(error)setAdminError(error.message);else setAdminStats(data);});},[isAdmin]);
+  useEffect(()=>{const token=new URLSearchParams(window.location.search).get('invite');if(token&&supabase&&user?.id){supabase.rpc('nexora_accept_invite',{p_token:token}).then(({data,error}:any)=>{if(error)setNotice('Invitation : '+error.message);else{setNotice('Invitation acceptée. Vous avez rejoint l’équipe.');window.history.replaceState({},'',window.location.pathname+'#/team');go('team');loadData();}});}},[user?.id]);
   useEffect(()=>{const sync=()=>{const key=window.location.hash.replace('#/','') as Page;if(['overview','projects','tasks','calendar','notes','github','team','settings'].includes(key))setPage(key);};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync);},[]);
   useEffect(()=>{
     if(session?.provider_token)setGithubToken(session.provider_token);
@@ -214,7 +229,7 @@ function AppShell({session}:{session:any}) {
   const upcoming=tasks.filter(t=>t.status!=='done'&&t.due_date).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,5);
   const go=(next:Page)=>{setPage(next);window.location.hash='/'+next;setMobileNav(false);setQuery('');setNotice('');};
   const pageIcon:Record<Page,ReactNode>={overview:<LayoutDashboard size={17}/>,projects:<FolderKanban size={17}/>,tasks:<ListTodo size={17}/>,calendar:<CalendarDays size={17}/>,notes:<BookOpen size={17}/>,github:<Github size={17}/>,team:<Users size={17}/>,settings:<Settings size={17}/>};
-  const pageNav:Page[]=['overview','projects','tasks','calendar','notes','github','team'];
+  const pageNav:Page[]=['overview','projects','tasks','calendar','notes','github','team',...(isAdmin?['admin' as Page]:[])];
   const headerSearch=page==='projects'||page==='tasks'||page==='notes'||page==='github';
   const projectFor=(id:string)=>projects.find(p=>p.id===id);
   const statusLabel=(s:string)=>s==='done'?'Terminée':s==='in_progress'?'En cours':s==='paused'?'En pause':s==='completed'?'Terminé':'À faire';
@@ -223,14 +238,14 @@ function AppShell({session}:{session:any}) {
     {mobileNav&&<button className="mobile-scrim" onClick={()=>setMobileNav(false)} aria-label="Fermer le menu"/>}
     <aside className={'sidebar '+(mobileNav?'sidebar-open':'')}>
       <a className="brand sidebar-brand" href="#" onClick={e=>{e.preventDefault();go('overview')}}><span className="brand-symbol">n</span><span>Nexora</span><span className="brand-beta">WORKSPACE</span></a>
-      <div className="workspace-switch"><div className="workspace-avatar">{initials}</div><div className="workspace-meta"><b>{displayName}</b><small>Espace personnel</small></div><ChevronDown size={15}/></div>
+      <div className="workspace-switch"><div className="workspace-avatar">{initials}</div><div className="workspace-meta"><b>{displayName}</b><small>{isAdmin?'Administrateur Nexora':'Espace personnel'}</small></div><ChevronDown size={15}/></div>
       <div className="nav-caption">ESPACE DE TRAVAIL</div>
       <nav className="side-nav">{pageNav.map(key=><button key={key} className={'side-link '+(page===key?'active':'')} onClick={()=>go(key)}>{pageIcon[key]}<span>{pageTitles[key]}</span>{key==='tasks'&&openTasks>0&&<i className="nav-count">{openTasks}</i>}</button>)}</nav>
       <div className="nav-caption nav-caption-bottom">GESTION</div><button className={'side-link '+(page==='settings'?'active':'')} onClick={()=>go('settings')}><Settings size={17}/><span>Paramètres</span></button>
-      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Passez à Premium</b><p>Plus de puissance pour vos projets et votre équipe.</p><button onClick={()=>setNotice('Les offres Premium seront bientôt disponibles.')}>Découvrir l’offre <ArrowUpRight size={13}/></button></div><div className="sidebar-user"><div className="user-avatar">{initials}</div><div className="user-details"><b>{displayName}</b><small>{user?.email||'Compte Nexora'}</small></div><button className="icon-quiet" onClick={()=>setProfileMenu(!profileMenu)} aria-label="Options du compte"><MoreHorizontal size={18}/></button>{profileMenu&&<div className="profile-popover"><button onClick={()=>{setProfileMenu(false);go('settings')}}><Settings size={14}/> Paramètres</button><button onClick={signOut}><LogOut size={14}/> Déconnexion</button></div>}</div></div>
+      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Passez à Premium</b><p>Plus de puissance pour vos projets et votre équipe.</p><button onClick={()=>setNotice('Les offres Premium seront bientôt disponibles.')}>Découvrir l’offre <ArrowUpRight size={13}/></button></div><div className="sidebar-user"><div className="user-avatar">{initials}</div><div className="user-details"><b>{displayName}{isAdmin?' · Admin':''}</b><small>{user?.email||'Compte Nexora'}</small></div><button className="icon-quiet" onClick={()=>setProfileMenu(!profileMenu)} aria-label="Options du compte"><MoreHorizontal size={18}/></button>{profileMenu&&<div className="profile-popover"><button onClick={()=>{setProfileMenu(false);go('settings')}}><Settings size={14}/> Paramètres</button><button onClick={signOut}><LogOut size={14}/> Déconnexion</button></div>}</div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Ouvrir le menu"><Menu size={19}/></button><div className="breadcrumbs"><span>Espace de travail</span><ChevronRight size={13}/><b>{pageTitles[page]}</b></div></div><div className="topbar-right">{headerSearch&&<label className="searchbox"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher…"/><kbd>⌘ K</kbd></label>}<button className="top-icon" onClick={()=>setNotice('Vous êtes à jour.')} aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar">{initials}</div></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Ouvrir le menu"><Menu size={19}/></button><div className="breadcrumbs"><span>Espace de travail</span><ChevronRight size={13}/><b>{pageTitles[page]}</b></div></div><div className="topbar-right">{headerSearch&&<label className="searchbox"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher…"/><kbd>⌘ K</kbd></label>}<button className="top-icon" onClick={()=>setNotice('Vous êtes à jour.')} aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar" title={isAdmin?'Administrateur Nexora':displayName}>{isAdmin?<Crown size={14}/>:initials}</div></div></header>
       <div className="page-wrap">
         {notice&&<div className="toast"><CheckCircle2 size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
         {loading?<div className="page-loading"><div className="spinner"/>Chargement de votre espace…</div>:<>
@@ -275,6 +290,7 @@ function AppShell({session}:{session:any}) {
   </div>;
 }
 
+function userRole(session:any){return session?.user?.app_metadata?.role||'user';}
 function Metric({icon,label,value,detail,tone}:{icon:ReactNode;label:string;value:string|number;detail:string;tone:string}) {
   return <article className="metric-card"><div className="metric-top"><span>{label}</span><div className={'metric-icon '+tone}>{icon}</div></div><div className="metric-value">{value}</div><small>{detail}</small></article>;
 }
