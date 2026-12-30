@@ -51,7 +51,8 @@ export default function GlobalChat({user}:{user:any}) {
   const myProfile=useMemo(()=>profiles.find(p=>p.user_id===user.id),[profiles,user.id]);
   useEffect(()=>{
     if(!supabase)return;
-    const channel=supabase.channel('nexora-global-presence',{config:{presence:{key:user.id}}});
+    const client=supabase;
+    const channel=client.channel('nexora-global-presence',{config:{presence:{key:user.id}}});
     const sync=()=>{
       const state=channel.presenceState() as Record<string,any[]>;
       const all=Object.values(state).flat();
@@ -65,7 +66,7 @@ export default function GlobalChat({user}:{user:any}) {
         sync();
       }
     });
-    return()=>{supabase.removeChannel(channel);};
+    return()=>{client.removeChannel(channel);};
   },[user.id,myProfile?.display_name,myProfile?.avatar_url,fallback]);
 
   const send=async(e:React.FormEvent)=>{
