@@ -126,7 +126,7 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
     if(error){setChatDraft(body);onNotice('Message non envoyé : '+error.message);}else await loadChat();
   };
   const panel:CSSProperties={background:'#141321',border:'1px solid #29263d',borderRadius:18,padding:20};
-  const action:React.CSSProperties={background:'#7663df',color:'#fff',border:0,borderRadius:10,padding:'10px 14px',fontWeight:700,cursor:'pointer'};
+  const action:React.CSSProperties={background:'#7663df',color:'#dceaff',border:0,borderRadius:10,padding:'10px 14px',fontWeight:700,cursor:'pointer'};
   const muted:React.CSSProperties={color:'#a7a3ba'};
   const avatar=(p?:Profile)=>p?.avatar_url?<img src={p.avatar_url} alt="" style={{width:42,height:42,borderRadius:14,objectFit:'cover'}}/>:<div style={{width:42,height:42,borderRadius:14,display:'grid',placeItems:'center',background:'#302a4b',color:'#d9d2ff',fontWeight:800}}>{(p?.display_name||'N').slice(0,1).toUpperCase()}</div>;
   const authorName=(id:string)=>profileFor(id)?.display_name||'Membre Nexora';
