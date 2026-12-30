@@ -147,7 +147,7 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
   const tabs:[Tab,string,any][]=[['feed','Publier un projet',ImagePlus],['library','Toutes les publications',FolderOpen],['chat','Chat global',MessageCircle],['profiles','Profils',Users],['profile','Mon profil',UserRound]];
   return <section>
     {!view&&<div className="page-heading"><div><div className="eyebrow">NEXORA COMMUNITY</div><h1>La communauté Nexora</h1><p>Partagez vos projets, découvrez les profils et échangez avec les membres.</p></div></div>}
-    {!view&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:20}}>{tabs.map(([key,label,Icon])=><button key={key} onClick={()=>setTab(key)} style={{...action,background:tab===key?'#7663df':'#201e31',display:'inline-flex',alignItems:'center',gap:8}}><Icon size={16}/>{label}</button>)}</div>}
+    {(!view||view==='feed')&&<div className="nexora-community-nav">{tabs.filter(([key])=>!view||key==='feed'||key==='library').map(([key,label,Icon])=><button key={key} onClick={()=>setTab(key)} className={tab===key?'active':''}><Icon size={16}/>{label}</button>)}</div>}
     {loading?<div className="page-loading">Chargement de la communauté…</div>:<>
     {tab==='feed'&&<div className="nexora-publish-layout">
       <form onSubmit={publish} className="nexora-publish-card">
