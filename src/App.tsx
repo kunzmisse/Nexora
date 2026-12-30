@@ -1,34 +1,283 @@
-import { useEffect, useState } from 'react';
-import type { ReactNode, FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { supabase } from './supabase';
-import { ArrowUpRight, Check, ChevronRight, CircleCheck, FolderKanban, Layers3, Menu, ShieldCheck, Sparkles, Users, X, Zap } from 'lucide-react';
+import {
+  Activity, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays, Check,
+  CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
+  Command, FileText, Filter, FolderGit2, FolderKanban, Github, LayoutDashboard,
+  ListTodo, LogOut, Menu, MoreHorizontal, Plus, Search, Settings, ShieldCheck,
+  Sparkles, Tag, Users, X, Zap
+} from 'lucide-react';
 
-function Landing({onLogin}:{onLogin:()=>void}) {
- const [menu,setMenu]=useState(false);
- const features=[
-  {icon:FolderKanban,title:'Projets organisés',desc:'Centralisez vos projets, vos priorités et les prochaines étapes dans un espace clair.'},
-  {icon:Users,title:'Travail en équipe',desc:'Rassemblez les personnes, les échanges et les avancées au même endroit.'},
-  {icon:Zap,title:'Avancez simplement',desc:'Gardez une vue nette sur les tâches à faire et ce qui progresse.'}
- ];
- return <div className="landing">
-  <header className="landing-nav"><a className="landing-brand" href="#accueil"><span className="brand-mark">N</span>Nexora</a><button className="landing-menu" onClick={()=>setMenu(!menu)} aria-label="Ouvrir le menu">{menu?<X/>:<Menu/>}</button><nav className={menu?'landing-links open':'landing-links'}><a href="#fonctionnalites" onClick={()=>setMenu(false)}>Fonctionnalités</a><a href="#offres" onClick={()=>setMenu(false)}>Offres</a><button className="nav-login" onClick={onLogin}>Se connecter</button><button className="nav-cta" onClick={onLogin}>Commencer gratuitement <ArrowUpRight size={15}/></button></nav></header>
-  <main id="accueil"><section className="landing-hero"><div className="hero-copy"><div className="hero-pill"><Sparkles size={14}/> L’espace de travail qui suit vos idées</div><h1>Vos idées méritent<br/>un espace pour <span>avancer.</span></h1><p>Projets, tâches et collaboration : réunissez l’essentiel dans un espace de travail simple, élégant et pensé pour progresser ensemble.</p><div className="hero-actions"><button className="nav-cta large" onClick={onLogin}>Créer mon espace gratuitement <ArrowUpRight size={17}/></button><a href="#fonctionnalites">Découvrir Nexora <ChevronRight size={16}/></a></div><div className="hero-proof"><span><CircleCheck size={15}/> Espace centralisé</span><span><ShieldCheck size={15}/> Accès sécurisé</span></div></div><div className="hero-visual"><div className="visual-glow"/><div className="mock-window"><div className="mock-top"><div className="mock-dots"><i/><i/><i/></div><span>NEXORA / ESPACE DE TRAVAIL</span><div className="mock-avatar">N</div></div><div className="mock-body"><aside className="mock-side"><div className="mock-logo">N</div><b>Vue d’ensemble</b><span>Projets</span><span>Tâches</span><span>Calendrier</span><span>Équipe</span></aside><div className="mock-main"><small>VOTRE ESPACE</small><h3>Bonjour, bienvenue.</h3><p>Voici votre progression cette semaine.</p><div className="mock-stats"><div><small>Projets</small><b>08</b></div><div><small>Tâches</small><b>24</b></div></div><div className="mock-task-title">Projets en cours</div><div className="mock-task"><i className="task-blue"/> <span><b>Refonte du site web</b><small>Progression du projet</small></span><strong>72%</strong></div><div className="mock-bar"><i style={{width:'72%'}}/></div><div className="mock-task"><i className="task-violet"/> <span><b>Application mobile</b><small>Progression du projet</small></span><strong>45%</strong></div><div className="mock-bar"><i style={{width:'45%'}}/></div></div></div></div></div></section>
-  <section className="landing-features" id="fonctionnalites"><div className="landing-section-head"><span>TOUT AU MÊME ENDROIT</span><h2>Moins de dispersion.<br/><em>Plus de progression.</em></h2><p>Un environnement pour transformer les idées en actions concrètes.</p></div><div className="feature-grid">{features.map(f=><article className="feature-card" key={f.title}><div className="feature-icon"><f.icon size={20}/></div><h3>{f.title}</h3><p>{f.desc}</p></article>)}</div></section>
-  <section className="landing-pricing" id="offres"><div><span>COMMENCEZ À VOTRE RYTHME</span><h2>Un espace pour chaque ambition.</h2><p>Commencez avec l’essentiel, puis passez à une expérience plus avancée lorsque vos besoins grandissent.</p></div><div className="price-cards"><article><span>GRATUIT</span><h3>Free</h3><p>Pour organiser vos premiers projets.</p><ul><li><Check size={15}/> Espace de travail personnel</li><li><Check size={15}/> Gestion des projets et tâches</li><li><Check size={15}/> Vue d’ensemble</li></ul><button onClick={onLogin}>Commencer <ArrowUpRight size={15}/></button></article><article className="price-pro"><span><Sparkles size={13}/> POUR ALLER PLUS LOIN</span><h3>Premium</h3><p>Pour les équipes et les projets ambitieux.</p><ul><li><Check size={15}/> Outils de collaboration avancés</li><li><Check size={15}/> Suivi approfondi</li><li><Check size={15}/> Plus de possibilités</li></ul><button onClick={onLogin}>Découvrir Premium <ArrowUpRight size={15}/></button></article></div></section></main>
-  <footer className="landing-footer"><a className="landing-brand" href="#accueil"><span className="brand-mark">N</span>Nexora</a><span>Organisez vos idées. Avancez ensemble.</span><small>© 2026 Nexora</small></footer>
- </div>;
+type Project = {
+  id: string; owner_id: string; name: string; description: string; status: string;
+  color: string; github_repo_full_name: string | null; github_repo_url: string | null;
+  github_default_branch: string | null; created_at: string;
+};
+type Task = {
+  id: string; project_id: string; title: string; description: string; status: 'todo'|'in_progress'|'done';
+  priority: 'low'|'medium'|'high'; due_date: string | null; created_at: string;
+};
+type Note = { id: string; project_id: string | null; owner_id: string; title: string; body: string; created_at: string };
+type Repo = { id: number; name: string; full_name: string; html_url: string; description: string | null; private: boolean; language: string | null; default_branch: string; updated_at: string };
+type Page = 'overview'|'projects'|'tasks'|'calendar'|'notes'|'github'|'team'|'settings';
+
+const pageTitles: Record<Page,string> = {
+  overview:'Vue d’ensemble', projects:'Projets', tasks:'Tâches', calendar:'Calendrier',
+  notes:'Notes & documents', github:'Dépôts GitHub', team:'Équipe', settings:'Paramètres'
+};
+const projectColors = ['violet','blue','pink','cyan','amber'];
+const formatDate = (value: string | null) => value ? new Date(value + (value.length===10?'T12:00:00':'' )).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) : 'Sans échéance';
+const greeting = () => {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
+};
+
+function AuthGate({children}:{children:(session:any)=>ReactNode}) {
+  const [session,setSession] = useState<any>(null);
+  const [loading,setLoading] = useState(true);
+  const [mode,setMode] = useState<'login'|'signup'>('login');
+  const [email,setEmail] = useState('');
+  const [password,setPassword] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  const [notice,setNotice] = useState('');
+  useEffect(()=>{
+    if(!supabase){setLoading(false);return;}
+    supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));
+    return ()=>subscription.unsubscribe();
+  },[]);
+  const submit=async(e:FormEvent)=>{
+    e.preventDefault(); if(!supabase)return; setBusy(true);setError('');setNotice('');
+    const result=mode==='login'
+      ? await supabase.auth.signInWithPassword({email,password})
+      : await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});
+    if(result.error)setError(result.error.message);
+    else if(mode==='signup'&&!result.data.session)setNotice('Vérifiez votre boîte mail pour confirmer votre adresse.');
+    setBusy(false);
+  };
+  const github=async()=>{
+    if(!supabase)return;setBusy(true);setError('');
+    const {error}=await supabase.auth.signInWithOAuth({
+      provider:'github',
+      options:{redirectTo:window.location.origin,scopes:'read:user user:email repo'}
+    });
+    if(error){setError(error.message);setBusy(false);}
+  };
+  if(loading)return <div className="loading-screen"><div className="brand-symbol">n</div><span>Préparation de Nexora</span></div>;
+  if(session)return <>{children(session)}</>;
+  return <div className="auth-page">
+    <div className="auth-backdrop"><div className="auth-orb orb-a"/><div className="auth-orb orb-b"/><div className="auth-grid"/></div>
+    <a className="brand auth-logo" href="/"><span className="brand-symbol">n</span><span>Nexora</span></a>
+    <div className="auth-layout">
+      <section className="auth-pitch">
+        <div className="eyebrow"><span className="eyebrow-dot"/> VOTRE ESPACE DE TRAVAIL</div>
+        <h1>Le travail avance.<br/><span>Les idées prennent forme.</span></h1>
+        <p>Un espace unique pour piloter vos projets, organiser vos tâches et connecter votre code à vos objectifs.</p>
+        <div className="auth-points"><span><CheckCircle2 size={16}/> Projets et tâches centralisés</span><span><CheckCircle2 size={16}/> Connexion GitHub</span><span><CheckCircle2 size={16}/> Espace sécurisé</span></div>
+        <div className="auth-preview"><div className="preview-head"><span>APERÇU DE L’ESPACE</span><span className="preview-live"><i/> EN DIRECT</span></div><div className="preview-metrics"><div><small>Projets actifs</small><b>08</b><span>+2 ce mois</span></div><div><small>Tâches suivies</small><b>24</b><span>6 terminées</span></div><div><small>Progression</small><b>76%</b><span>Cette semaine</span></div></div><div className="preview-line"><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/><span/></div></div>
+      </section>
+      <section className="auth-card">
+        <div className="auth-card-heading"><span className="auth-kicker">{mode==='login'?'BON RETOUR':'BIENVENUE SUR NEXORA'}</span><h2>{mode==='login'?'Connectez-vous.':'Créez votre compte.'}</h2><p>{mode==='login'?'Retrouvez vos projets exactement là où vous les avez laissés.':'Votre espace de travail commence ici.'}</p></div>
+        <button className="github-auth" onClick={github} disabled={busy}><Github size={18}/> Continuer avec GitHub <ArrowUpRight size={15}/></button>
+        <div className="auth-divider"><span/>OU AVEC VOTRE E-MAIL<span/></div>
+        <form onSubmit={submit} className="auth-form">
+          <label>Adresse e-mail<input type="email" placeholder="vous@exemple.com" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+          <label>Mot de passe<input type="password" placeholder="8 caractères minimum" autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+          {error&&<div className="form-message error">{error}</div>}{notice&&<div className="form-message success">{notice}</div>}
+          <button className="button-primary auth-submit" disabled={busy}>{busy?'Connexion…':mode==='login'?'Se connecter':'Créer mon compte'}<ArrowUpRight size={16}/></button>
+        </form>
+        <p className="auth-switch">{mode==='login'?'Vous n’avez pas encore de compte ?':'Vous avez déjà un compte ?'} <button onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setNotice('')}}>{mode==='login'?'Créer un compte':'Se connecter'}</button></p>
+        <div className="auth-footnote"><ShieldCheck size={13}/> Connexion sécurisée par Supabase Auth</div>
+      </section>
+    </div>
+    <footer className="auth-footer"><span>© 2026 Nexora</span><span>Organisez. Collaborez. Construisez.</span><a href="mailto:support@nexora.app">Besoin d’aide ?</a></footer>
+  </div>;
 }
 
-function Workspace(){return <div className="shell"><aside className="sidebar"><div className="brand"><div className="brand-mark">N</div><span>Nexora</span></div><div className="workspace-label">ESPACE DE TRAVAIL</div><div className="workspace"><div className="workspace-icon">N</div><div><b>Mon espace</b><small>Offre gratuite</small></div></div><nav><button className="nav-item selected"><FolderKanban size={18}/>Vue d’ensemble</button><button className="nav-item"><Layers3 size={18}/>Projets</button><button className="nav-item"><Check size={18}/>Tâches</button><button className="nav-item"><Users size={18}/>Équipe</button></nav><div className="side-bottom"><div className="upgrade"><Sparkles size={17}/><b>Passez à Nexora Premium</b><p>Découvrez les outils avancés pour vos projets.</p></div></div></aside><main className="main"><header><div className="crumb">Espace de travail <span>/</span> <b>Vue d’ensemble</b></div><div className="header-actions"><div className="avatar small">N</div></div></header><section className="content"><div className="welcome"><div><div className="eyebrow">VOTRE ESPACE</div><h1>Bienvenue sur Nexora <span>✦</span></h1><p>Votre espace de travail est prêt à être organisé.</p></div></div><div className="stats"><div className="stat"><div className="stat-top"><span>Projets actifs</span><FolderKanban size={18}/></div><strong>0</strong><small>Vos projets apparaîtront ici</small></div><div className="stat"><div className="stat-top"><span>Tâches</span><Check size={18}/></div><strong>0</strong><small>Vos prochaines actions</small></div><div className="stat"><div className="stat-top"><span>Membres</span><Users size={18}/></div><strong>1</strong><small>Dans votre espace</small></div><div className="stat"><div className="stat-top"><span>Progression</span><Sparkles size={18}/></div><strong>—</strong><small>À définir avec vos projets</small></div></div><div className="panel"><h2>Votre espace commence ici</h2><p>Créez votre premier projet pour structurer vos idées et suivre vos tâches.</p></div><footer>© 2026 Nexora <span>Organisez vos idées. Avancez ensemble.</span></footer></section></main></div>}
+function AppShell({session}:{session:any}) {
+  const [page,setPage]=useState<Page>('overview');
+  const [mobileNav,setMobileNav]=useState(false);
+  const [projects,setProjects]=useState<Project[]>([]);
+  const [tasks,setTasks]=useState<Task[]>([]);
+  const [notes,setNotes]=useState<Note[]>([]);
+  const [repos,setRepos]=useState<Repo[]>([]);
+  const [githubToken,setGithubToken]=useState<string|null>(session?.provider_token??null);
+  const [repoLoading,setRepoLoading]=useState(false);
+  const [repoError,setRepoError]=useState('');
+  const [loading,setLoading]=useState(true);
+  const [query,setQuery]=useState('');
+  const [modal,setModal]=useState<'project'|'task'|'note'|null>(null);
+  const [selectedProject,setSelectedProject]=useState('');
+  const [projectName,setProjectName]=useState('');
+  const [projectDescription,setProjectDescription]=useState('');
+  const [projectRepo,setProjectRepo]=useState('');
+  const [taskTitle,setTaskTitle]=useState('');
+  const [taskProject,setTaskProject]=useState('');
+  const [taskPriority,setTaskPriority]=useState<'low'|'medium'|'high'>('medium');
+  const [taskDue,setTaskDue]=useState('');
+  const [noteTitle,setNoteTitle]=useState('');
+  const [noteBody,setNoteBody]=useState('');
+  const [notice,setNotice]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [profileMenu,setProfileMenu]=useState(false);
+  const user=session?.user;
+  const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Utilisateur';
+  const initials=displayName.slice(0,1).toUpperCase();
 
-function AuthGate({children}:{children:ReactNode}){
- const [session,setSession]=useState<any>(null); const [loading,setLoading]=useState(true); const [showAuth,setShowAuth]=useState(false); const [mode,setMode]=useState<'login'|'signup'>('login'); const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [notice,setNotice]=useState('');
- useEffect(()=>{if(!supabase){setLoading(false);return;}supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false);});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,next)=>setSession(next));return ()=>subscription.unsubscribe();},[]);
- const submit=async(e:FormEvent)=>{e.preventDefault();if(!supabase)return;setBusy(true);setError('');setNotice('');const result=mode==='login'?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}});if(result.error)setError(result.error.message);else if(mode==='signup'&&!result.data.session)setNotice('Vérifiez votre boîte mail pour confirmer votre adresse.');setBusy(false);};
- const oauth=async(provider:'google'|'github')=>{if(!supabase)return;setBusy(true);setError('');const {error}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo:window.location.origin}});if(error){setError(error.message);setBusy(false);}};
- if(loading)return <div className="auth-loading"><div className="brand-mark">N</div><span>Préparation de votre espace…</span></div>;
- if(session)return <>{children}</>;
- if(!showAuth)return <Landing onLogin={()=>setShowAuth(true)}/>;
- return <div className="auth-shell"><button className="auth-back" onClick={()=>setShowAuth(false)}>← Retour à l’accueil</button><div className="auth-glow one"/><div className="auth-glow two"/><div className="auth-card"><div className="auth-brand"><div className="brand-mark">N</div><span>Nexora</span></div><div className="auth-eyebrow">VOTRE ESPACE DE TRAVAIL</div><h1>{mode==='login'?'Ravi de vous revoir.':'Créez votre espace.'}</h1><p className="auth-description">{mode==='login'?'Connectez-vous pour retrouver vos projets et votre équipe.':'Un seul espace pour organiser vos idées et avancer.'}</p><div className="auth-social"><button onClick={()=>oauth('google')} disabled={busy}><span className="google-g">G</span>Continuer avec Google</button><button onClick={()=>oauth('github')} disabled={busy}><span className="github-mark">⌘</span>GitHub</button></div><div className="auth-divider"><span/>ou avec votre e-mail<span/></div><form onSubmit={submit}><label>Adresse e-mail<input type="email" autoComplete="email" placeholder="vous@exemple.com" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Mot de passe<input type="password" autoComplete={mode==='login'?'current-password':'new-password'} placeholder="8 caractères minimum" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<div className="auth-error">{error}</div>}{notice&&<div className="auth-notice">{notice}</div>}<button className="auth-submit" disabled={busy}>{busy?'Patientez…':mode==='login'?'Se connecter':'Créer mon compte'} <ArrowUpRight size={16}/></button></form><p className="auth-switch">{mode==='login'?'Vous découvrez Nexora ?':'Vous avez déjà un compte ?'} <button onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setNotice('')}}>{mode==='login'?'Créer un compte':'Se connecter'}</button></p><div className="auth-legal">En continuant, vous acceptez nos conditions d’utilisation et notre politique de confidentialité.</div></div><div className="auth-footer">Nexora <span>·</span> Organisez vos idées. Avancez ensemble.</div></div>;
+  const loadData=useCallback(async()=>{
+    if(!supabase||!user?.id){setLoading(false);return;}
+    setLoading(true);
+    const [p,t,n]=await Promise.all([
+      supabase.from('nexora_projects').select('*').order('created_at',{ascending:false}),
+      supabase.from('nexora_tasks').select('*').order('created_at',{ascending:false}),
+      supabase.from('nexora_notes').select('*').order('created_at',{ascending:false})
+    ]);
+    if(!p.error)setProjects((p.data||[]) as Project[]);
+    if(!t.error)setTasks((t.data||[]) as Task[]);
+    if(!n.error)setNotes((n.data||[]) as Note[]);
+    setLoading(false);
+  },[user?.id]);
+  useEffect(()=>{loadData();},[loadData]);
+  useEffect(()=>{
+    if(session?.provider_token)setGithubToken(session.provider_token);
+  },[session?.provider_token]);
+  const loadRepos=useCallback(async(token:string)=>{
+    setRepoLoading(true);setRepoError('');
+    try{
+      const response=await fetch('https://api.github.com/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization',{
+        headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}
+      });
+      if(!response.ok)throw new Error(response.status===401?'La connexion GitHub a expiré. Reconnectez GitHub.':'GitHub n’a pas pu charger vos dépôts.');
+      const data=await response.json();setRepos(data as Repo[]);
+    }catch(e){setRepoError(e instanceof Error?e.message:'Impossible de charger GitHub.');}
+    finally{setRepoLoading(false);}
+  },[]);
+  useEffect(()=>{if(page==='github'&&githubToken&&repos.length===0)loadRepos(githubToken);},[page,githubToken,repos.length,loadRepos]);
+  const connectGithub=async()=>{
+    if(!supabase)return;setBusy(true);setRepoError('');
+    const {error}=await supabase.auth.linkIdentity({provider:'github',options:{redirectTo:window.location.origin,scopes:'read:user user:email repo'}});
+    if(error){setRepoError(error.message);setBusy(false);}
+  };
+  const signOut=async()=>{await supabase?.auth.signOut();};
+  const saveProject=async(e:FormEvent)=>{
+    e.preventDefault();if(!supabase||!projectName.trim())return;setBusy(true);
+    const repo=repos.find(r=>r.full_name===projectRepo);
+    const {data,error}=await supabase.from('nexora_projects').insert({
+      owner_id:user.id,name:projectName.trim(),description:projectDescription.trim(),
+      color:projectColors[projects.length%projectColors.length],github_repo_full_name:repo?.full_name||null,
+      github_repo_url:repo?.html_url||null,github_default_branch:repo?.default_branch||null
+    }).select().single();
+    if(error)setNotice(error.message);else{setProjects(prev=>[data as Project,...prev]);setModal(null);setProjectName('');setProjectDescription('');setProjectRepo('');setNotice('Projet créé.');}
+    setBusy(false);
+  };
+  const saveTask=async(e:FormEvent)=>{
+    e.preventDefault();if(!supabase||!taskProject||!taskTitle.trim())return;setBusy(true);
+    const {data,error}=await supabase.from('nexora_tasks').insert({project_id:taskProject,title:taskTitle.trim(),priority:taskPriority,due_date:taskDue||null}).select().single();
+    if(error)setNotice(error.message);else{setTasks(prev=>[data as Task,...prev]);setModal(null);setTaskTitle('');setTaskDue('');setNotice('Tâche ajoutée.');}
+    setBusy(false);
+  };
+  const changeTaskStatus=async(task:Task,status:Task['status'])=>{
+    if(!supabase)return;const {error}=await supabase.from('nexora_tasks').update({status,updated_at:new Date().toISOString()}).eq('id',task.id);
+    if(error)setNotice(error.message);else setTasks(prev=>prev.map(t=>t.id===task.id?{...t,status}:t));
+  };
+  const saveNote=async(e:FormEvent)=>{
+    e.preventDefault();if(!supabase||!noteTitle.trim())return;setBusy(true);
+    const {data,error}=await supabase.from('nexora_notes').insert({owner_id:user.id,project_id:selectedProject||null,title:noteTitle.trim(),body:noteBody}).select().single();
+    if(error)setNotice(error.message);else{setNotes(prev=>[data as Note,...prev]);setModal(null);setNoteTitle('');setNoteBody('');setNotice('Note enregistrée.');}
+    setBusy(false);
+  };
+  const deleteProject=async(project:Project)=>{
+    if(!supabase||!window.confirm('Supprimer ce projet et ses tâches associées ?'))return;
+    const {error}=await supabase.from('nexora_projects').delete().eq('id',project.id);
+    if(error)setNotice(error.message);else{setProjects(prev=>prev.filter(p=>p.id!==project.id));setTasks(prev=>prev.filter(t=>t.project_id!==project.id));}
+  };
+  const filteredProjects=useMemo(()=>projects.filter(p=>(p.name+' '+p.description).toLowerCase().includes(query.toLowerCase())),[projects,query]);
+  const filteredTasks=useMemo(()=>tasks.filter(t=>(t.title+' '+(projects.find(p=>p.id===t.project_id)?.name||'')).toLowerCase().includes(query.toLowerCase())),[tasks,projects,query]);
+  const completed=tasks.filter(t=>t.status==='done').length;
+  const active=projects.filter(p=>p.status==='active').length;
+  const openTasks=tasks.filter(t=>t.status!=='done').length;
+  const upcoming=tasks.filter(t=>t.status!=='done'&&t.due_date).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,5);
+  const go=(next:Page)=>{setPage(next);setMobileNav(false);setQuery('');setNotice('');};
+  const pageIcon:Record<Page,ReactNode>={overview:<LayoutDashboard size={17}/>,projects:<FolderKanban size={17}/>,tasks:<ListTodo size={17}/>,calendar:<CalendarDays size={17}/>,notes:<BookOpen size={17}/>,github:<Github size={17}/>,team:<Users size={17}/>,settings:<Settings size={17}/>};
+  const pageNav:Page[]=['overview','projects','tasks','calendar','notes','github','team'];
+  const headerSearch=page==='projects'||page==='tasks'||page==='notes'||page==='github';
+  const projectFor=(id:string)=>projects.find(p=>p.id===id);
+  const statusLabel=(s:string)=>s==='done'?'Terminée':s==='in_progress'?'En cours':s==='paused'?'En pause':s==='completed'?'Terminé':'À faire';
+
+  return <div className="app-shell">
+    {mobileNav&&<button className="mobile-scrim" onClick={()=>setMobileNav(false)} aria-label="Fermer le menu"/>}
+    <aside className={'sidebar '+(mobileNav?'sidebar-open':'')}>
+      <a className="brand sidebar-brand" href="#" onClick={e=>{e.preventDefault();go('overview')}}><span className="brand-symbol">n</span><span>Nexora</span><span className="brand-beta">WORKSPACE</span></a>
+      <div className="workspace-switch"><div className="workspace-avatar">{initials}</div><div className="workspace-meta"><b>{displayName}</b><small>Espace personnel</small></div><ChevronDown size={15}/></div>
+      <div className="nav-caption">ESPACE DE TRAVAIL</div>
+      <nav className="side-nav">{pageNav.map(key=><button key={key} className={'side-link '+(page===key?'active':'')} onClick={()=>go(key)}>{pageIcon[key]}<span>{pageTitles[key]}</span>{key==='tasks'&&openTasks>0&&<i className="nav-count">{openTasks}</i>}</button>)}</nav>
+      <div className="nav-caption nav-caption-bottom">GESTION</div><button className={'side-link '+(page==='settings'?'active':'')} onClick={()=>go('settings')}><Settings size={17}/><span>Paramètres</span></button>
+      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Passez à Premium</b><p>Plus de puissance pour vos projets et votre équipe.</p><button onClick={()=>setNotice('Les offres Premium seront bientôt disponibles.')}>Découvrir l’offre <ArrowUpRight size={13}/></button></div><div className="sidebar-user"><div className="user-avatar">{initials}</div><div className="user-details"><b>{displayName}</b><small>{user?.email||'Compte Nexora'}</small></div><button className="icon-quiet" onClick={()=>setProfileMenu(!profileMenu)} aria-label="Options du compte"><MoreHorizontal size={18}/></button>{profileMenu&&<div className="profile-popover"><button onClick={()=>{setProfileMenu(false);go('settings')}}><Settings size={14}/> Paramètres</button><button onClick={signOut}><LogOut size={14}/> Déconnexion</button></div>}</div></div>
+    </aside>
+    <main className="main-area">
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Ouvrir le menu"><Menu size={19}/></button><div className="breadcrumbs"><span>Espace de travail</span><ChevronRight size={13}/><b>{pageTitles[page]}</b></div></div><div className="topbar-right">{headerSearch&&<label className="searchbox"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher…"/><kbd>⌘ K</kbd></label>}<button className="top-icon" onClick={()=>setNotice('Vous êtes à jour.')} aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar">{initials}</div></div></header>
+      <div className="page-wrap">
+        {notice&&<div className="toast"><CheckCircle2 size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
+        {loading?<div className="page-loading"><div className="spinner"/>Chargement de votre espace…</div>:<>
+          {page==='overview'&&<section>
+            <div className="page-heading heading-between"><div><div className="eyebrow">MARDI · VOTRE ESPACE</div><h1>{greeting()}, {displayName} <span className="heading-spark">✦</span></h1><p>Voici ce qui se passe dans votre espace de travail.</p></div><button className="button-primary" onClick={()=>setModal('project')}><Plus size={16}/> Nouveau projet</button></div>
+            <div className="metric-grid"><Metric icon={<FolderKanban/>} label="Projets actifs" value={active} detail={projects.length+' au total'} tone="purple"/><Metric icon={<ListTodo/>} label="Tâches ouvertes" value={openTasks} detail={completed+' terminées'} tone="blue"/><Metric icon={<CheckCircle2/>} label="Tâches terminées" value={completed} detail={tasks.length?Math.round(completed/tasks.length*100)+'% du total':'Aucune tâche'} tone="green"/><Metric icon={<Activity/>} label="Notes créées" value={notes.length} detail="Votre espace de connaissance" tone="orange"/></div>
+            <div className="content-grid">
+              <div className="section-panel"><div className="section-title"><div><h2>Projets récents</h2><p>Gardez vos priorités à portée de main.</p></div><button className="text-link" onClick={()=>go('projects')}>Tous les projets <ArrowUpRight size={14}/></button></div>
+                {projects.length===0?<EmptyState icon={<FolderKanban/>} title="Votre premier projet commence ici" text="Créez un projet ou reliez un dépôt GitHub pour organiser votre travail." action="Créer un projet" onClick={()=>setModal('project')}/>:<div className="project-list">{projects.slice(0,4).map(p=><ProjectRow key={p.id} project={p} tasks={tasks.filter(t=>t.project_id===p.id)} onOpen={()=>{setSelectedProject(p.id);go('projects')}}/>)}</div>}
+              </div>
+              <div className="section-panel"><div className="section-title"><div><h2>À venir</h2><p>Vos prochaines échéances.</p></div><CalendarDays size={17}/></div>
+                {upcoming.length===0?<EmptyState icon={<Clock3/>} title="Rien à signaler" text="Ajoutez une date limite à vos tâches pour suivre vos échéances." action="Ajouter une tâche" onClick={()=>{setTaskProject(projects[0]?.id||'');setModal('task')}}/>:<div className="upcoming-list">{upcoming.map(t=><div className="upcoming-item" key={t.id}><div className="due-date"><b>{new Date(t.due_date+'T12:00:00').getDate()}</b><small>{new Date(t.due_date+'T12:00:00').toLocaleDateString('fr-FR',{month:'short'}).toUpperCase()}</small></div><div className="upcoming-copy"><b>{t.title}</b><small>{projectFor(t.project_id)?.name||'Projet'}</small></div><span className={'priority-dot '+t.priority}/></div>)}</div>}
+              </div>
+            </div>
+            <div className="section-panel bottom-panel"><div className="section-title"><div><h2>Vos dernières tâches</h2><p>Une vue rapide de ce qui avance.</p></div><button className="text-link" onClick={()=>go('tasks')}>Voir les tâches <ArrowUpRight size={14}/></button></div>{tasks.length===0?<EmptyState icon={<ListTodo/>} title="Aucune tâche pour le moment" text="Créez votre première tâche depuis un projet." action="Créer une tâche" onClick={()=>{setTaskProject(projects[0]?.id||'');setModal('task')}}/>:<TaskTable tasks={tasks.slice(0,5)} projects={projects} onStatus={changeTaskStatus}/>}</div>
+          </section>}
+          {page==='projects'&&<section><div className="page-heading heading-between"><div><div className="eyebrow">ORGANISATION</div><h1>Vos projets</h1><p>Structurez vos idées et suivez chaque initiative.</p></div><button className="button-primary" onClick={()=>setModal('project')}><Plus size={16}/> Nouveau projet</button></div>
+            {filteredProjects.length===0?<EmptyState icon={<FolderKanban/>} title={query?'Aucun résultat':'Aucun projet pour le moment'} text={query?'Essayez une autre recherche.':'Créez un projet pour commencer à organiser votre travail.'} action={query?undefined:'Créer un projet'} onClick={()=>setModal('project')}/>:<div className="projects-grid">{filteredProjects.map(p=><ProjectCard key={p.id} project={p} tasks={tasks.filter(t=>t.project_id===p.id)} repo={repos.find(r=>r.full_name===p.github_repo_full_name)} onDelete={()=>deleteProject(p)} onAddTask={()=>{setTaskProject(p.id);setModal('task')}} onOpen={()=>setSelectedProject(p.id)}/>)}</div>}
+          </section>}
+          {page==='tasks'&&<section><div className="page-heading heading-between"><div><div className="eyebrow">SUIVI & EXÉCUTION</div><h1>Vos tâches</h1><p>Concentrez-vous sur la prochaine action importante.</p></div><button className="button-primary" onClick={()=>{setTaskProject(projects[0]?.id||'');setModal('task')}} disabled={!projects.length}><Plus size={16}/> Nouvelle tâche</button></div>
+            <div className="task-toolbar"><div className="task-filters"><span><Filter size={14}/> {filteredTasks.length} tâches</span><span className="filter-pill">{tasks.filter(t=>t.status==='todo').length} à faire</span><span className="filter-pill">{tasks.filter(t=>t.status==='in_progress').length} en cours</span><span className="filter-pill">{completed} terminées</span></div></div>
+            {projects.length===0?<EmptyState icon={<FolderKanban/>} title="Créez d’abord un projet" text="Les tâches sont rattachées à un projet pour garder le travail organisé." action="Créer un projet" onClick={()=>setModal('project')}/>:filteredTasks.length===0?<EmptyState icon={<ListTodo/>} title="Aucune tâche trouvée" text="Ajoutez une tâche pour transformer votre plan en actions." action="Créer une tâche" onClick={()=>setModal('task')}/>:<TaskTable tasks={filteredTasks} projects={projects} onStatus={changeTaskStatus}/>}
+          </section>}
+          {page==='calendar'&&<section><div className="page-heading"><div><div className="eyebrow">PLANIFICATION</div><h1>Calendrier</h1><p>Visualisez les échéances de vos projets.</p></div></div><div className="section-panel calendar-panel"><div className="section-title"><div><h2>Échéances à venir</h2><p>Les tâches avec une date limite apparaissent ici.</p></div><CalendarDays size={18}/></div>{tasks.filter(t=>t.due_date).length===0?<EmptyState icon={<CalendarDays/>} title="Votre calendrier est libre" text="Ajoutez des dates limites à vos tâches pour les retrouver ici." action="Créer une tâche" onClick={()=>{setTaskProject(projects[0]?.id||'');setModal('task')}}/>:<div className="calendar-list">{[...tasks].filter(t=>t.due_date).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).map(t=><div className="calendar-event" key={t.id}><div className="calendar-date"><b>{new Date(t.due_date+'T12:00:00').getDate()}</b><span>{new Date(t.due_date+'T12:00:00').toLocaleDateString('fr-FR',{month:'short'}).toUpperCase()}</span></div><div><b>{t.title}</b><small>{projectFor(t.project_id)?.name||'Projet'} · {statusLabel(t.status)}</small></div><span className={'priority-tag '+t.priority}>{t.priority==='high'?'Priorité haute':t.priority==='low'?'Priorité basse':'Priorité normale'}</span></div>)}</div>}</div></section>}
+          {page==='notes'&&<section><div className="page-heading heading-between"><div><div className="eyebrow">CONNAISSANCES</div><h1>Notes & documents</h1><p>Gardez vos idées et informations importantes au même endroit.</p></div><button className="button-primary" onClick={()=>setModal('note')}><Plus size={16}/> Nouvelle note</button></div>{notes.length===0?<EmptyState icon={<FileText/>} title="Votre espace de notes est prêt" text="Créez des notes pour conserver vos idées, comptes rendus et décisions." action="Créer une note" onClick={()=>setModal('note')}/>:<div className="notes-grid">{notes.filter(n=>(n.title+' '+n.body).toLowerCase().includes(query.toLowerCase())).map(n=><article className="note-card" key={n.id}><div className="note-card-top"><span><FileText size={17}/></span><small>{formatDate(n.created_at.slice(0,10))}</small></div><h3>{n.title}</h3><p>{n.body||'Aucun contenu ajouté.'}</p><small>{n.project_id?projectFor(n.project_id)?.name||'Projet':'Note personnelle'}</small></article>)}</div>}</section>}
+          {page==='github'&&<section><div className="page-heading heading-between"><div><div className="eyebrow">INTÉGRATIONS</div><h1>Vos dépôts GitHub</h1><p>Parcourez vos dépôts et associez-les à vos projets Nexora.</p></div><button className="button-secondary" onClick={()=>githubToken?loadRepos(githubToken):connectGithub()} disabled={busy||repoLoading}>{githubToken?<><Activity size={15}/> Actualiser</>:<><Github size={16}/> Connecter GitHub</>}</button></div>
+            <div className="integration-banner"><div className="integration-logo"><Github size={23}/></div><div><b>{githubToken?'GitHub est connecté à cette session':'Connectez votre compte GitHub'}</b><p>{githubToken?'Sélectionnez un dépôt pour l’associer à un projet Nexora.':'Autorisez Nexora à lire la liste de vos dépôts afin de vous permettre de les sélectionner.'}</p></div><span className={'connection-status '+(githubToken?'connected':'')}>{githubToken?'Connecté':'Non connecté'}</span></div>
+            {repoError&&<div className="form-message error">{repoError}</div>}
+            {!githubToken?<EmptyState icon={<Github/>} title="Reliez GitHub à votre espace" text="La connexion vous permettra de parcourir les dépôts auxquels votre compte a accès et de les associer à vos projets." action="Connecter GitHub" onClick={connectGithub}/>:repoLoading?<div className="page-loading"><div className="spinner"/>Chargement des dépôts GitHub…</div>:repos.length===0?<EmptyState icon={<FolderGit2/>} title="Aucun dépôt disponible" text="Aucun dépôt accessible n’a été renvoyé par GitHub." action="Actualiser" onClick={()=>loadRepos(githubToken)}/>:<><div className="repo-summary"><span><FolderGit2 size={16}/> {repos.length} dépôts accessibles</span><span>Lecture seule · aucune modification de code</span></div><div className="repo-grid">{repos.filter(r=>(r.full_name+' '+(r.description||'')).toLowerCase().includes(query.toLowerCase())).map(repo=><article className="repo-card" key={repo.id}><div className="repo-card-head"><div className="repo-icon"><FolderGit2 size={17}/></div><span className={repo.private?'private-tag':'public-tag'}>{repo.private?'Privé':'Public'}</span></div><h3>{repo.full_name}</h3><p>{repo.description||'Aucune description renseignée.'}</p><div className="repo-meta"><span>{repo.language||'Code'}</span><span>Mis à jour {formatDate(repo.updated_at.slice(0,10))}</span></div><div className="repo-actions"><a href={repo.html_url} target="_blank" rel="noreferrer">Ouvrir sur GitHub <ArrowUpRight size={13}/></a><button onClick={()=>{setProjectRepo(repo.full_name);setProjectName(repo.name);setProjectDescription(repo.description||'');setModal('project')}}><Plus size={13}/> Créer un projet</button></div></article>)}</div></>}
+          </section>}
+          {page==='team'&&<section><div className="page-heading"><div><div className="eyebrow">COLLABORATION</div><h1>Votre équipe</h1><p>Préparez un espace de travail collectif.</p></div></div><div className="section-panel team-panel"><div className="team-illustration"><Users size={30}/></div><h2>La collaboration arrive dans Nexora</h2><p>Les espaces membres, les invitations et les rôles d’équipe seront ajoutés dans une prochaine étape. Vos projets actuels restent privés et accessibles uniquement à votre compte.</p><div className="team-feature-list"><span><CheckCircle2 size={15}/> Espaces partagés</span><span><CheckCircle2 size={15}/> Invitations par e-mail</span><span><CheckCircle2 size={15}/> Rôles et permissions</span></div></div></section>}
+          {page==='settings'&&<section><div className="page-heading"><div><div className="eyebrow">PRÉFÉRENCES</div><h1>Paramètres</h1><p>Gérez votre compte et vos connexions.</p></div></div><div className="settings-layout"><div className="section-panel settings-card"><div className="section-title"><div><h2>Profil</h2><p>Informations de votre compte Nexora.</p></div><Users size={17}/></div><div className="profile-setting"><div className="large-avatar">{initials}</div><div><b>{displayName}</b><small>{user?.email}</small></div></div><div className="setting-row"><span>Adresse e-mail</span><b>{user?.email||'Non renseignée'}</b></div><div className="setting-row"><span>Identifiant</span><b className="mono">{user?.id?.slice(0,8)||'—'}…</b></div><div className="setting-row"><span>Compte créé</span><b>{user?.created_at?formatDate(user.created_at.slice(0,10)):'—'}</b></div></div><div className="section-panel settings-card"><div className="section-title"><div><h2>Connexions</h2><p>Services liés à votre compte.</p></div><ShieldCheck size={17}/></div><div className="connection-row"><Github size={20}/><div><b>GitHub</b><small>{githubToken?'Jeton disponible dans cette session':'Non connecté ou session expirée'}</small></div><button className="button-secondary compact" onClick={connectGithub}>{githubToken?'Relier à nouveau':'Connecter'}</button></div><div className="connection-row"><ShieldCheck size={20}/><div><b>Authentification e-mail</b><small>Gérée par Supabase Auth</small></div><span className="connection-status connected">Active</span></div></div><div className="section-panel settings-card danger-zone"><h2>Session</h2><p>Déconnectez-vous de cet espace sur cet appareil.</p><button className="button-danger" onClick={signOut}><LogOut size={15}/> Se déconnecter</button></div></div></section>}
+        </>}
+        <footer className="app-footer"><span>© 2026 Nexora</span><span>Un espace clair pour faire avancer vos projets.</span><a href="mailto:support@nexora.app">Centre d’aide <ArrowUpRight size={12}/></a></footer>
+      </div>
+    </main>
+    {modal&&<div className="modal-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setModal(null)}}><div className="modal-card"><div className="modal-head"><div><span className="eyebrow">{modal==='project'?'NOUVEAU PROJET':modal==='task'?'NOUVELLE TÂCHE':'NOUVELLE NOTE'}</span><h2>{modal==='project'?'Créer un projet':modal==='task'?'Ajouter une tâche':'Créer une note'}</h2></div><button className="icon-quiet" onClick={()=>setModal(null)}><X size={18}/></button></div>
+      {modal==='project'&&<form onSubmit={saveProject} className="modal-form"><label>Nom du projet<input value={projectName} onChange={e=>setProjectName(e.target.value)} placeholder="Ex. Refonte du site web" required minLength={2}/></label><label>Description<textarea value={projectDescription} onChange={e=>setProjectDescription(e.target.value)} placeholder="Quel est l’objectif de ce projet ?"/></label><label>Dépôt GitHub <select value={projectRepo} onChange={e=>setProjectRepo(e.target.value)}><option value="">Aucun dépôt associé</option>{repos.map(r=><option key={r.id} value={r.full_name}>{r.full_name}</option>)}</select></label><div className="modal-actions"><button type="button" className="button-secondary" onClick={()=>setModal(null)}>Annuler</button><button className="button-primary" disabled={busy}>{busy?'Création…':'Créer le projet'}<ArrowUpRight size={14}/></button></div></form>}
+      {modal==='task'&&<form onSubmit={saveTask} className="modal-form"><label>Nom de la tâche<input value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="Ex. Préparer la première version" required minLength={2}/></label><label>Projet<select value={taskProject} onChange={e=>setTaskProject(e.target.value)} required><option value="">Choisir un projet</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><div className="form-row"><label>Priorité<select value={taskPriority} onChange={e=>setTaskPriority(e.target.value as any)}><option value="low">Basse</option><option value="medium">Normale</option><option value="high">Haute</option></select></label><label>Échéance<input type="date" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/></label></div><div className="modal-actions"><button type="button" className="button-secondary" onClick={()=>setModal(null)}>Annuler</button><button className="button-primary" disabled={busy||!projects.length}>{busy?'Ajout…':'Ajouter la tâche'}<ArrowUpRight size={14}/></button></div></form>}
+      {modal==='note'&&<form onSubmit={saveNote} className="modal-form"><label>Titre<input value={noteTitle} onChange={e=>setNoteTitle(e.target.value)} placeholder="Titre de votre note" required minLength={2}/></label><label>Associer à un projet (facultatif)<select value={selectedProject} onChange={e=>setSelectedProject(e.target.value)}><option value="">Note personnelle</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label>Contenu<textarea className="note-textarea" value={noteBody} onChange={e=>setNoteBody(e.target.value)} placeholder="Écrivez vos idées, décisions et informations…"/></label><div className="modal-actions"><button type="button" className="button-secondary" onClick={()=>setModal(null)}>Annuler</button><button className="button-primary" disabled={busy}>{busy?'Enregistrement…':'Enregistrer la note'}<ArrowUpRight size={14}/></button></div></form>}
+    </div></div>}
+  </div>;
 }
-export default function App(){return <AuthGate><Workspace/></AuthGate>;}
+
+function Metric({icon,label,value,detail,tone}:{icon:ReactNode;label:string;value:string|number;detail:string;tone:string}) {
+  return <article className="metric-card"><div className="metric-top"><span>{label}</span><div className={'metric-icon '+tone}>{icon}</div></div><div className="metric-value">{value}</div><small>{detail}</small></article>;
+}
+function EmptyState({icon,title,text,action,onClick}:{icon:ReactNode;title:string;text:string;action?:string;onClick?:()=>void}) {
+  return <div className="empty-state"><div className="empty-icon">{icon}</div><h3>{title}</h3><p>{text}</p>{action&&<button className="button-secondary" onClick={onClick}><Plus size={14}/>{action}</button>}</div>;
+}
+function ProjectRow({project,tasks,onOpen}:{project:Project;tasks:Task[];onOpen:()=>void}) {
+  const done=tasks.filter(t=>t.status==='done').length;
+  const progress=tasks.length?Math.round(done/tasks.length*100):0;
+  return <button className="project-row" onClick={onOpen}><div className={'project-symbol '+project.color}>{project.name.slice(0,1).toUpperCase()}</div><div className="project-row-main"><b>{project.name}</b><small>{project.github_repo_full_name||project.description||'Projet Nexora'}</small></div><div className="project-row-progress"><div className="progress-track"><i style={{width:progress+'%'}}/></div><small>{tasks.length?progress+'%':'Aucune tâche'}</small></div><ChevronRight size={16}/></button>;
+}
+function ProjectCard({project,tasks,onDelete,onAddTask,onOpen}:{project:Project;tasks:Task[];repo?:Repo;onDelete:()=>void;onAddTask:()=>void;onOpen:()=>void}) {
+  const [menu,setMenu]=useState(false);const done=tasks.filter(t=>t.status==='done').length;const progress=tasks.length?Math.round(done/tasks.length*100):0;
+  return <article className="project-card"><div className="project-card-head"><button className={'project-symbol '+project.color} onClick={onOpen}>{project.name.slice(0,1).toUpperCase()}</button><button className="icon-quiet" onClick={()=>setMenu(!menu)}><MoreHorizontal size={18}/></button>{menu&&<div className="project-menu"><button onClick={()=>{setMenu(false);onAddTask()}}><Plus size={13}/> Ajouter une tâche</button><button className="danger-text" onClick={()=>{setMenu(false);onDelete()}}><X size={13}/> Supprimer</button></div>}</div><button className="project-card-title" onClick={onOpen}>{project.name}</button><p>{project.description||'Aucune description pour le moment.'}</p>{project.github_repo_full_name&&<div className="linked-repo"><Github size={13}/>{project.github_repo_full_name}</div>}<div className="project-progress-label"><span>Progression</span><b>{progress}%</b></div><div className="progress-track"><i style={{width:progress+'%'}}/></div><div className="project-card-footer"><span><ListTodo size={13}/>{tasks.length} tâches</span><span>{done} terminées</span><button onClick={onAddTask}><Plus size={13}/> Tâche</button></div></article>;
+}
+function TaskTable({tasks,projects,onStatus}:{tasks:Task[];projects:Project[];onStatus:(task:Task,status:Task['status'])=>void}) {
+  return <div className="table-wrap"><table className="task-table"><thead><tr><th>TÂCHE</th><th>PROJET</th><th>PRIORITÉ</th><th>ÉCHÉANCE</th><th>STATUT</th></tr></thead><tbody>{tasks.map(t=><tr key={t.id}><td><div className="task-name"><span className={'task-check '+(t.status==='done'?'checked':'')} onClick={()=>onStatus(t,t.status==='done'?'todo':'done')} role="button" tabIndex={0} aria-label="Changer le statut">{t.status==='done'&&<Check size={12}/>}</span><b className={t.status==='done'?'task-completed':''}>{t.title}</b></div></td><td>{projects.find(p=>p.id===t.project_id)?.name||'—'}</td><td><span className={'priority-tag '+t.priority}>{t.priority==='high'?'Haute':t.priority==='low'?'Basse':'Normale'}</span></td><td>{formatDate(t.due_date)}</td><td><select className={'status-select '+t.status} value={t.status} onChange={e=>onStatus(t,e.target.value as Task['status'])}><option value="todo">À faire</option><option value="in_progress">En cours</option><option value="done">Terminée</option></select></td></tr>)}</tbody></table></div>;
+}
+export default function App(){return <AuthGate>{session=><AppShell session={session}/>}</AuthGate>;}
