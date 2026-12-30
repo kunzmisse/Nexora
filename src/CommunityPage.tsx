@@ -23,11 +23,14 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
   const [name,setName]=useState(profile.display_name);
   const [bio,setBio]=useState('');
   const [avatarFile,setAvatarFile]=useState<File|null>(null);
+  const [avatarPreview,setAvatarPreview]=useState<string|null>(null);
   const [title,setTitle]=useState('');
   const [description,setDescription]=useState('');
   const [mediaFile,setMediaFile]=useState<File|null>(null);
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
+
+  useEffect(()=>{if(!avatarFile){setAvatarPreview(null);return;}const url=URL.createObjectURL(avatarFile);setAvatarPreview(url);return()=>URL.revokeObjectURL(url);},[avatarFile]);
 
   const loadProfiles=useCallback(async()=>{
     if(!supabase)return;
@@ -83,7 +86,7 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
     const row={user_id:user.id,display_name:name.trim(),avatar_url:avatarUrl,bio:bio.trim(),updated_at:new Date().toISOString()};
     const {error}=await supabase.from('nexora_profiles').upsert(row,{onConflict:'user_id'});
     setBusy(false);if(error){onNotice('Profil non enregistré : '+error.message);return;}
-    setProfile(row);await supabase.auth.updateUser({data:{full_name:name.trim()}});setAvatarFile(null);await loadProfiles();onNotice('Profil mis à jour.');
+    setProfile(row);await supabase.auth.updateUser({data:{full_name:name.trim(),display_name:name.trim(),avatar_url:avatarUrl}});setAvatarFile(null);await loadProfiles();onNotice('Profil mis à jour sur votre espace Nexora.');
   };
   const publish=async(e:React.FormEvent)=>{
     e.preventDefault();if(!supabase)return;
@@ -165,12 +168,18 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
       <form onSubmit={sendChat} style={{display:'flex',gap:8}}><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} maxLength={1500} placeholder="Écrire un message au salon général…"/><button style={action}><Send size={16}/></button></form>
     </div>}
     {tab==='profiles'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:14}}>{profiles.map(p=><article key={p.user_id} style={panel}><div style={{display:'flex',alignItems:'center',gap:12}}>{avatar(p)}<div><b>{p.display_name||'Membre Nexora'} {p.user_id===user.id&&isPremium&&<span style={{color:'#d8ad4c',fontSize:10}}>✦ PREMIUM</span>}</b>{p.user_id===user.id&&<div style={{fontSize:11,color:'#d6b45e'}}>Votre profil</div>}</div></div><p style={{...muted,whiteSpace:'pre-wrap'}}>{p.bio||'Aucune présentation renseignée.'}</p></article>)}</div>}
-    {tab==='profile'&&<form onSubmit={saveProfile} style={{...panel,maxWidth:650}}>
-      <h2 style={{marginTop:0}}>Personnaliser mon profil</h2><div style={{display:'flex',alignItems:'center',gap:14,marginBottom:18}}>{avatar(profile)}<div><b>Photo de profil</b><div style={{...muted,fontSize:12}}>JPG, PNG, WebP ou GIF.</div></div></div>
-      <label style={{display:'block',margin:'12px 0 6px'}}>Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setAvatarFile(e.target.files?.[0]||null)}/></label>
-      <label style={{display:'block',margin:'12px 0 6px'}}>Nom affiché<input value={name} onChange={e=>setName(e.target.value)} maxLength={60} required/></label>
-      <label style={{display:'block',margin:'12px 0 6px'}}>Présentation<textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={240} rows={4} placeholder="Présentez-vous en quelques mots…"/></label>
-      <button style={action} disabled={busy}>Enregistrer mon profil</button>
+    {tab==='profile'&&<form onSubmit={saveProfile} className="nexora-profile-editor">
+      <div className="nexora-profile-editor-head"><div><span className="nexora-profile-kicker">IDENTITÉ DU COMPTE</span><h2>Votre profil public</h2><p>Personnalisez votre identité. Vos changements seront visibles dans tout Nexora : publications, chat et espace de travail.</p></div><div className="nexora-profile-head-icon"><UserRound size={20}/></div></div>
+      <div className="nexora-profile-preview">
+        <div className="nexora-profile-avatar-wrap">{avatarPreview?<img src={avatarPreview} alt="Aperçu de la photo de profil"/>:avatar(profile)}</div>
+        <div className="nexora-profile-preview-copy"><b>{name.trim()||profile.display_name}</b><span>{user.email}</span><small>{avatarFile?'Nouvelle photo sélectionnée':profile.avatar_url?'Photo de profil actuelle':'Aucune photo personnalisée'}</small></div>
+        <label className="nexora-avatar-upload"><Upload size={15}/><span>Changer la photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setAvatarFile(e.target.files?.[0]||null)}/></span></label>
+      </div>
+      <div className="nexora-profile-fields">
+        <label><span>Nom affiché</span><input value={name} onChange={e=>setName(e.target.value)} maxLength={60} minLength={2} required placeholder="Votre nom public"/><small>Ce nom apparaîtra à côté de vos messages et publications.</small></label>
+        <label><span>Présentation</span><textarea value={bio} onChange={e=>setBio(e.target.value)} maxLength={240} rows={4} placeholder="Présentez-vous en quelques mots…"/><small>{bio.length}/240 caractères</small></label>
+      </div>
+      <div className="nexora-profile-footer"><span>Formats photo : JPG, PNG, WebP ou GIF · 5 Mo maximum</span><button className="nexora-profile-save" disabled={busy}>{busy?'Enregistrement…':'Enregistrer les modifications'}</button></div>
     </form>}
     </>}
   </section>;
