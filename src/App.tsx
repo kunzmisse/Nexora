@@ -33,8 +33,19 @@ const greeting = () => {
   return hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
 };
 
+function PublicHome({onLogin}:{onLogin:()=>void}) {
+  return <div className="public-home">
+    <header className="public-nav"><a className="brand" href="#"><span className="brand-symbol">n</span>Nexora</a><nav><a href="#features">Fonctionnalités</a><a href="#plans">Offres</a><button className="nav-signin" onClick={onLogin}>Se connecter</button><button className="button-primary" onClick={onLogin}>Commencer gratuitement <ArrowUpRight size={14}/></button></nav></header>
+    <main><section className="public-hero"><div className="public-hero-copy"><div className="eyebrow"><span className="eyebrow-dot"/> VOTRE ESPACE DE TRAVAIL, RÉINVENTÉ</div><h1>Donnez vie à vos idées.<br/><span>Faites avancer vos projets.</span></h1><p>Nexora rassemble vos projets, vos tâches, vos notes et vos dépôts GitHub dans un espace clair, élégant et pensé pour construire.</p><div className="public-actions"><button className="button-primary" onClick={onLogin}>Créer mon espace <ArrowUpRight size={15}/></button><a href="#features">Découvrir Nexora <ChevronRight size={15}/></a></div><div className="public-trust"><span><CheckCircle2 size={14}/> Espace personnel sécurisé</span><span><Github size={14}/> Connexion GitHub</span></div></div><div className="public-preview"><div className="public-preview-bar"><span><i/><i/><i/></span><small>NEXORA / WORKSPACE</small><b>n</b></div><div className="public-preview-content"><aside><div className="preview-nav-active"><LayoutDashboard size={12}/> Vue d’ensemble</div><span><FolderKanban size={12}/> Projets</span><span><ListTodo size={12}/> Tâches</span><span><Github size={12}/> GitHub</span><span><BookOpen size={12}/> Notes</span></aside><div className="preview-dashboard"><small>ESPACE PERSONNEL</small><h3>Votre travail, en mouvement.</h3><div className="preview-cards"><div><small>Projets</small><b>08</b></div><div><small>Tâches</small><b>24</b></div></div><div className="preview-label">Projets récents</div><div className="preview-project"><i/><span><b>Application mobile</b><small>12 tâches · 72% terminées</small></span><strong>72%</strong></div><div className="preview-progress"><i style={{width:'72%'}}/></div><div className="preview-project"><i/><span><b>Nouvelle expérience web</b><small>8 tâches · 45% terminées</small></span><strong>45%</strong></div><div className="preview-progress"><i style={{width:'45%'}}/></div></div></div></div></section>
+    <section className="public-features" id="features"><div className="public-section-title"><div className="eyebrow">UN ESPACE, PLUSIEURS POSSIBILITÉS</div><h2>Tout ce qu’il faut pour<br/><span>passer de l’idée à l’action.</span></h2></div><div className="public-feature-grid"><article><div><FolderKanban/></div><h3>Projets structurés</h3><p>Centralisez vos objectifs, vos descriptions et vos prochaines étapes.</p></article><article><div><ListTodo/></div><h3>Tâches maîtrisées</h3><p>Priorités, échéances et progression pour garder le cap.</p></article><article><div><Github/></div><h3>GitHub connecté</h3><p>Parcourez vos dépôts et associez le code à vos projets.</p></article><article><div><BookOpen/></div><h3>Notes centralisées</h3><p>Conservez vos idées, vos décisions et vos informations utiles.</p></article></div></section>
+    <section className="public-plans" id="plans"><div><div className="eyebrow">COMMENCEZ À VOTRE RYTHME</div><h2>Un espace qui grandit<br/>avec vos ambitions.</h2><p>Commencez gratuitement. Les fonctionnalités Premium seront proposées lorsque l’offre sera prête.</p></div><div className="plan-card"><span>POUR COMMENCER</span><h3>Free</h3><p>Les outils essentiels pour organiser votre travail.</p><ul><li><Check size={14}/> Projets et tâches</li><li><Check size={14}/> Notes personnelles</li><li><Check size={14}/> Connexion GitHub</li></ul><button className="button-primary" onClick={onLogin}>Créer un compte <ArrowUpRight size={14}/></button></div><div className="plan-card premium"><span><Sparkles size={12}/> BIENTÔT DISPONIBLE</span><h3>Premium</h3><p>Des outils avancés pour les équipes et les projets ambitieux.</p><ul><li><Check size={14}/> Collaboration avancée</li><li><Check size={14}/> Analyses approfondies</li><li><Check size={14}/> Automatisations</li></ul><button className="button-secondary" onClick={onLogin}>Découvrir Nexora</button></div></section></main>
+    <footer className="public-footer"><a className="brand" href="#"><span className="brand-symbol">n</span>Nexora</a><span>Organisez. Collaborez. Construisez.</span><small>© 2026 Nexora</small></footer>
+  </div>;
+}
+
 function AuthGate({children}:{children:(session:any)=>ReactNode}) {
   const [session,setSession] = useState<any>(null);
+  const [showAuth,setShowAuth] = useState(false);
   const [loading,setLoading] = useState(true);
   const [mode,setMode] = useState<'login'|'signup'>('login');
   const [email,setEmail] = useState('');
@@ -67,6 +78,7 @@ function AuthGate({children}:{children:(session:any)=>ReactNode}) {
   };
   if(loading)return <div className="loading-screen"><div className="brand-symbol">n</div><span>Préparation de Nexora</span></div>;
   if(session)return <>{children(session)}</>;
+  if(!showAuth)return <PublicHome onLogin={()=>setShowAuth(true)}/>;
   return <div className="auth-page">
     <div className="auth-backdrop"><div className="auth-orb orb-a"/><div className="auth-orb orb-b"/><div className="auth-grid"/></div>
     <a className="brand auth-logo" href="/"><span className="brand-symbol">n</span><span>Nexora</span></a>
@@ -97,7 +109,7 @@ function AuthGate({children}:{children:(session:any)=>ReactNode}) {
 }
 
 function AppShell({session}:{session:any}) {
-  const [page,setPage]=useState<Page>('overview');
+  const [page,setPage]=useState<Page>(()=>{const key=window.location.hash.replace('#/','') as Page;return ['overview','projects','tasks','calendar','notes','github','team','settings'].includes(key)?key:'overview';});
   const [mobileNav,setMobileNav]=useState(false);
   const [projects,setProjects]=useState<Project[]>([]);
   const [tasks,setTasks]=useState<Task[]>([]);
@@ -140,6 +152,7 @@ function AppShell({session}:{session:any}) {
     setLoading(false);
   },[user?.id]);
   useEffect(()=>{loadData();},[loadData]);
+  useEffect(()=>{const sync=()=>{const key=window.location.hash.replace('#/','') as Page;if(['overview','projects','tasks','calendar','notes','github','team','settings'].includes(key))setPage(key);};window.addEventListener('hashchange',sync);return()=>window.removeEventListener('hashchange',sync);},[]);
   useEffect(()=>{
     if(session?.provider_token)setGithubToken(session.provider_token);
   },[session?.provider_token]);
@@ -199,7 +212,7 @@ function AppShell({session}:{session:any}) {
   const active=projects.filter(p=>p.status==='active').length;
   const openTasks=tasks.filter(t=>t.status!=='done').length;
   const upcoming=tasks.filter(t=>t.status!=='done'&&t.due_date).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,5);
-  const go=(next:Page)=>{setPage(next);setMobileNav(false);setQuery('');setNotice('');};
+  const go=(next:Page)=>{setPage(next);window.location.hash='/'+next;setMobileNav(false);setQuery('');setNotice('');};
   const pageIcon:Record<Page,ReactNode>={overview:<LayoutDashboard size={17}/>,projects:<FolderKanban size={17}/>,tasks:<ListTodo size={17}/>,calendar:<CalendarDays size={17}/>,notes:<BookOpen size={17}/>,github:<Github size={17}/>,team:<Users size={17}/>,settings:<Settings size={17}/>};
   const pageNav:Page[]=['overview','projects','tasks','calendar','notes','github','team'];
   const headerSearch=page==='projects'||page==='tasks'||page==='notes'||page==='github';
