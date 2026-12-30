@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AtSign, Heart, MessageCircle, Radio, Reply, Send, Sparkles, X } from 'lucide-react';
+import { AtSign, Flag, Heart, MessageCircle, Radio, Reply, Send, Sparkles, X } from 'lucide-react';
 import { supabase } from './supabase';
 
 type Profile={user_id:string;display_name:string;avatar_url:string|null;bio?:string};
@@ -86,6 +86,8 @@ export default function GlobalChat({user}:{user:any}) {
     setDraft('');setReply(null);await load();
   };
 
+  const reportMessage=async(id:string)=>{if(!supabase)return;const reason=window.prompt('Indiquez le motif du signalement (3 caractères minimum) :');if(!reason||reason.trim().length<3)return;const {error}=await supabase.from('nexora_reports').insert({reporter_id:user.id,target_type:'global_message',target_id:id,reason:reason.trim()});if(error)setError('Signalement impossible : '+error.message);else setError('Signalement envoyé à la modération.');};
+
   const toggleLike=async(id:string)=>{
     if(!supabase)return;
     const mine=reactions.find(r=>r.message_id===id&&r.user_id===user.id&&r.reaction==='like');
@@ -130,6 +132,7 @@ export default function GlobalChat({user}:{user:any}) {
                   <button className={ownLike?'liked':''} onClick={()=>toggleLike(m.id)}><Heart size={13} fill={ownLike?'currentColor':'none'}/>{count||'J’aime'}</button>
                   <button onClick={()=>setReply(m)}><Reply size={13}/>Répondre</button>
                   <button onClick={()=>tagName(m.author_id)}><AtSign size={13}/>Taguer</button>
+                  {!mine&&<button onClick={()=>reportMessage(m.id)}><Flag size={13}/>Signaler</button>}
                 </div>
               </div>
             </article>;
