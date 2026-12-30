@@ -8,8 +8,9 @@ type Profile = { user_id:string; display_name:string; avatar_url:string|null; bi
 type Post = { id:string; author_id:string; title:string; description:string; media_url:string|null; media_type:'image'|'video'|'file'|null; file_name:string|null; file_size:number|null; created_at:string };
 type ChatMessage = { id:string; author_id:string; body:string; created_at:string };
 
-export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPremium:boolean;onNotice:(message:string)=>void}) {
-  const [tab,setTab]=useState<Tab>('feed');
+export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;isPremium:boolean;onNotice:(message:string)=>void;view?:'feed'|'profile'}) {
+  const [tab,setTab]=useState<Tab>(view||'feed');
+  useEffect(()=>{if(view)setTab(view);},[view]);
   const [profiles,setProfiles]=useState<Profile[]>([]);
   const [posts,setPosts]=useState<Post[]>([]);
   const [likes,setLikes]=useState<string[]>([]);
@@ -131,8 +132,8 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
   const authorName=(id:string)=>profileFor(id)?.display_name||'Membre Nexora';
   const tabs:[Tab,string,any][]=[['feed','Publications',ImagePlus],['chat','Chat global',MessageCircle],['profiles','Profils',Users],['profile','Mon profil',UserRound]];
   return <section>
-    <div className="page-heading"><div><div className="eyebrow">NEXORA COMMUNITY</div><h1>La communauté Nexora</h1><p>Partagez vos projets, découvrez les profils et échangez avec les membres.</p></div></div>
-    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:20}}>{tabs.map(([key,label,Icon])=><button key={key} onClick={()=>setTab(key)} style={{...action,background:tab===key?'#7663df':'#201e31',display:'inline-flex',alignItems:'center',gap:8}}><Icon size={16}/>{label}</button>)}</div>
+    {!view&&<div className="page-heading"><div><div className="eyebrow">NEXORA COMMUNITY</div><h1>La communauté Nexora</h1><p>Partagez vos projets, découvrez les profils et échangez avec les membres.</p></div></div>}
+    {!view&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:20}}>{tabs.map(([key,label,Icon])=><button key={key} onClick={()=>setTab(key)} style={{...action,background:tab===key?'#7663df':'#201e31',display:'inline-flex',alignItems:'center',gap:8}}><Icon size={16}/>{label}</button>)}</div>}
     {loading?<div className="page-loading">Chargement de la communauté…</div>:<>
     {tab==='feed'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start'}}>
       <form onSubmit={publish} style={panel}>
