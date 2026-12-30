@@ -9,7 +9,7 @@ import {
   CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, FileText, Filter, FolderGit2, FolderKanban, Github, LayoutDashboard,
   ListTodo, LogOut, Menu, MoreHorizontal, Plus, Search, Settings, ShieldCheck,
-  Sparkles, Tag, Users, X, Zap, Copy, Trash2, Crown, UserPlus
+  Sparkles, Tag, Users, MessageCircle, X, Zap, Copy, Trash2, Crown, UserPlus
 } from 'lucide-react';
 
 type Project = {
