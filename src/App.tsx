@@ -68,6 +68,13 @@ function AuthGate({children}:{children:(session:any)=>ReactNode}) {
     else if(mode==='signup'&&!result.data.session)setNotice('Vérifiez votre boîte mail pour confirmer votre adresse.');
     setBusy(false);
   };
+  const resetPassword=async()=>{
+    if(!supabase||!email.trim()){setError('Saisissez d’abord votre adresse e-mail.');return;}
+    setBusy(true);setError('');setNotice('');
+    const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:window.location.origin});
+    if(error)setError(error.message);else setNotice('Un lien de réinitialisation a été envoyé si cette adresse correspond à un compte.');
+    setBusy(false);
+  };
   const github=async()=>{
     if(!supabase)return;setBusy(true);setError('');
     const {error}=await supabase.auth.signInWithOAuth({
@@ -99,6 +106,7 @@ function AuthGate({children}:{children:(session:any)=>ReactNode}) {
           <label>Mot de passe<input type="password" placeholder="8 caractères minimum" autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
           {error&&<div className="form-message error">{error}</div>}{notice&&<div className="form-message success">{notice}</div>}
           <button className="button-primary auth-submit" disabled={busy}>{busy?'Connexion…':mode==='login'?'Se connecter':'Créer mon compte'}<ArrowUpRight size={16}/></button>
+          {mode==='login'&&<button type="button" className="text-link" style={{justifySelf:'end'}} onClick={resetPassword} disabled={busy}>Mot de passe oublié ?</button>}
         </form>
         <p className="auth-switch">{mode==='login'?'Vous n’avez pas encore de compte ?':'Vous avez déjà un compte ?'} <button onClick={()=>{setMode(mode==='login'?'signup':'login');setError('');setNotice('')}}>{mode==='login'?'Créer un compte':'Se connecter'}</button></p>
         <div className="auth-footnote"><ShieldCheck size={13}/> Connexion sécurisée par Supabase Auth</div>
