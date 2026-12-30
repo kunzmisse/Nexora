@@ -228,12 +228,25 @@ function AppShell({session}:{session:any}) {
   const [activeTeam,setActiveTeam]=useState('');
   const [inviteLink,setInviteLink]=useState('');
   const user=session?.user;
+  const [publicProfile,setPublicProfile]=useState<{display_name:string;avatar_url:string|null;bio:string}|null>(null);
+  useEffect(()=>{
+    if(!supabase||!user?.id){setPublicProfile(null);return;}
+    let active=true;
+    const loadPublicProfile=async()=>{
+      const {data}=await supabase.from('nexora_profiles').select('display_name,avatar_url,bio').eq('user_id',user.id).maybeSingle();
+      if(active&&data)setPublicProfile(data);
+    };
+    void loadPublicProfile();
+    const channel=supabase.channel('nexora-app-profile-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'nexora_profiles',filter:'user_id=eq.'+user.id},()=>{void loadPublicProfile();}).subscribe();
+    return()=>{active=false;supabase.removeChannel(channel);};
+  },[user?.id]);
   const loadNotifications=useCallback(async()=>{if(!supabase||!user?.id)return;const {data,error}=await supabase.from('nexora_notifications').select('*').order('created_at',{ascending:false}).limit(100);if(!error)setNotifications(data||[]);},[user?.id]);
   useEffect(()=>{loadNotifications();},[loadNotifications]);
   useEffect(()=>{if(page!=='notifications')return;loadNotifications();const timer=window.setInterval(loadNotifications,15000);return()=>window.clearInterval(timer);},[page,loadNotifications]);
   useEffect(()=>{if(!supabase||!user?.id)return;supabase.from('nexora_user_entitlements').select('tier').eq('user_id',user.id).maybeSingle().then(({data,error}:any)=>{if(!error)setIsPremium(data?.tier==='premium');});},[user?.id]);
-  const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Utilisateur';
+  const displayName=publicProfile?.display_name||user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Utilisateur';
   const initials=displayName.slice(0,1).toUpperCase();
+  const profileAvatar=publicProfile?.avatar_url||null;
 
   const loadData=useCallback(async()=>{
     if(!supabase||!user?.id){setLoading(false);return;}
@@ -361,14 +374,14 @@ function AppShell({session}:{session:any}) {
     {mobileNav&&<button className="mobile-scrim" onClick={()=>setMobileNav(false)} aria-label="Fermer le menu"/>}
     <aside className={'sidebar '+(mobileNav?'sidebar-open':'')}>
       <a className="brand sidebar-brand" href="#" onClick={e=>{e.preventDefault();go('overview')}}><span className="brand-symbol">n</span><span>Nexora</span><span className="brand-beta">WORKSPACE</span></a>
-      <div className="workspace-switch"><div className="workspace-avatar">{initials}</div><div className="workspace-meta"><b>{displayName}</b><small>{isAdmin?'Administrateur Nexora':isPremium?'Membre Premium':'Espace personnel'}</small></div>{isPremium&&<span aria-label="Membre Premium" title="Membre Premium" style={{display:"inline-flex",alignItems:"center",gap:3,padding:"4px 6px",borderRadius:6,border:"1px solid #d6a63b",background:"linear-gradient(135deg,#fff1b8 0%,#e7b94f 38%,#a96b12 100%)",color:"#382306",fontSize:8,fontWeight:900,letterSpacing:".7px",lineHeight:1,boxShadow:"0 2px 10px rgba(212,164,55,.24),inset 0 1px 0 rgba(255,255,255,.55)",whiteSpace:"nowrap"}}><Crown size={10} strokeWidth={2.8}/> PREMIUM</span>}<ChevronDown size={15}/></div>
+      <div className="workspace-switch">{profileAvatar?<img className="workspace-avatar workspace-avatar-image" src={profileAvatar} alt="Photo de profil"/>:<div className="workspace-avatar">{initials}</div>}<div className="workspace-meta"><b>{displayName}</b><small>{isAdmin?'Administrateur Nexora':isPremium?'Membre Premium':'Espace personnel'}</small></div>{isPremium&&<span aria-label="Membre Premium" title="Membre Premium" style={{display:"inline-flex",alignItems:"center",gap:3,padding:"4px 6px",borderRadius:6,border:"1px solid #d6a63b",background:"linear-gradient(135deg,#fff1b8 0%,#e7b94f 38%,#a96b12 100%)",color:"#382306",fontSize:8,fontWeight:900,letterSpacing:".7px",lineHeight:1,boxShadow:"0 2px 10px rgba(212,164,55,.24),inset 0 1px 0 rgba(255,255,255,.55)",whiteSpace:"nowrap"}}><Crown size={10} strokeWidth={2.8}/> PREMIUM</span>}<ChevronDown size={15}/></div>
       <div className="nav-caption">ESPACE DE TRAVAIL</div>
       <nav className="side-nav">{pageNav.map(key=><button key={key} className={'side-link '+(page===key?'active':'')} onClick={()=>go(key)}>{pageIcon[key]}<span>{pageTitles[key]}</span>{key==='tasks'&&openTasks>0&&<i className="nav-count">{openTasks}</i>}</button>)}</nav>
       <div className="nav-caption nav-caption-bottom">GESTION</div><button className={'side-link '+(page==='settings'?'active':'')} onClick={()=>go('settings')}><Settings size={17}/><span>Paramètres</span></button>
-      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Passez à Premium</b><p>Plus de puissance pour vos projets et votre équipe.</p><button onClick={()=>go('settings')}>{isPremium?'Voir mes avantages':'Découvrir l’offre'} <ArrowUpRight size={13}/></button></div><div className="sidebar-user"><div className="user-avatar">{initials}</div><div className="user-details"><b>{displayName}{isAdmin?' · Admin':''}</b><small>{user?.email||'Compte Nexora'}</small></div><button className="icon-quiet" onClick={()=>setProfileMenu(!profileMenu)} aria-label="Options du compte"><MoreHorizontal size={18}/></button>{profileMenu&&<div className="profile-popover"><button onClick={()=>{setProfileMenu(false);go('settings')}}><Settings size={14}/> Paramètres</button><button onClick={signOut}><LogOut size={14}/> Déconnexion</button></div>}</div></div>
+      <div className="sidebar-bottom"><div className="upgrade-card"><div className="upgrade-icon"><Sparkles size={16}/></div><b>Passez à Premium</b><p>Plus de puissance pour vos projets et votre équipe.</p><button onClick={()=>go('settings')}>{isPremium?'Voir mes avantages':'Découvrir l’offre'} <ArrowUpRight size={13}/></button></div><div className="sidebar-user">{profileAvatar?<img className="user-avatar user-avatar-image" src={profileAvatar} alt="Photo de profil"/>:<div className="user-avatar">{initials}</div>}<div className="user-details"><b>{displayName}{isAdmin?' · Admin':''}</b><small>{user?.email||'Compte Nexora'}</small></div><button className="icon-quiet" onClick={()=>setProfileMenu(!profileMenu)} aria-label="Options du compte"><MoreHorizontal size={18}/></button>{profileMenu&&<div className="profile-popover"><button onClick={()=>{setProfileMenu(false);go('settings')}}><Settings size={14}/> Paramètres</button><button onClick={signOut}><LogOut size={14}/> Déconnexion</button></div>}</div></div>
     </aside>
     <main className="main-area">
-      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Ouvrir le menu"><Menu size={19}/></button><div className="breadcrumbs"><span>Espace de travail</span><ChevronRight size={13}/><b>{pageTitles[page]}</b></div></div><div className="topbar-right">{headerSearch&&<label className="searchbox"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher…"/><kbd>⌘ K</kbd></label>}<button className="top-icon" onClick={()=>setNotice('Vous êtes à jour.')} aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar" title={isAdmin?'Administrateur Nexora':displayName}>{isAdmin?<Crown size={14}/>:initials}</div></div></header>
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={()=>setMobileNav(true)} aria-label="Ouvrir le menu"><Menu size={19}/></button><div className="breadcrumbs"><span>Espace de travail</span><ChevronRight size={13}/><b>{pageTitles[page]}</b></div></div><div className="topbar-right">{headerSearch&&<label className="searchbox"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Rechercher…"/><kbd>⌘ K</kbd></label>}<button className="top-icon" onClick={()=>setNotice('Vous êtes à jour.')} aria-label="Notifications"><Bell size={17}/><i/></button><div className="top-avatar" title={isAdmin?'Administrateur Nexora':displayName}>{profileAvatar&&!isAdmin?<img src={profileAvatar} alt="Photo de profil"/>:isAdmin?<Crown size={14}/>:initials}</div></div></header>
       <div className="page-wrap">
         {notice&&<div className="toast"><CheckCircle2 size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
         {loading?<div className="page-loading"><div className="spinner"/>Chargement de votre espace…</div>:<>
