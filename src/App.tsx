@@ -152,7 +152,6 @@ function AppShell({session}:{session:any}) {
   const [notificationEmail,setNotificationEmail]=useState('');
   const [notificationTitle,setNotificationTitle]=useState('Information Nexora');
   const [notificationMessage,setNotificationMessage]=useState('');
-  useEffect(()=>{if(!supabase||!user?.id)return;supabase.from('nexora_notifications').select('*').order('created_at',{ascending:false}).limit(100).then(({data,error})=>{if(!error)setNotifications(data||[]);});},[user?.id]);
   const [supportSubject,setSupportSubject]=useState('Demande d’accès Premium');
   const [supportMessage,setSupportMessage]=useState('Bonjour, je souhaite obtenir l’accès Premium à 2 € par mois. Merci de me transmettre les modalités de paiement.');
   const [teams,setTeams]=useState<any[]>([]);
@@ -164,6 +163,7 @@ function AppShell({session}:{session:any}) {
   const [activeTeam,setActiveTeam]=useState('');
   const [inviteLink,setInviteLink]=useState('');
   const user=session?.user;
+  useEffect(()=>{if(!supabase||!user?.id)return;supabase.from('nexora_notifications').select('*').order('created_at',{ascending:false}).limit(100).then(({data,error})=>{if(!error)setNotifications(data||[]);});},[user?.id]);
   const displayName=user?.user_metadata?.full_name||user?.user_metadata?.name||user?.email?.split('@')[0]||'Utilisateur';
   const initials=displayName.slice(0,1).toUpperCase();
 
