@@ -34,7 +34,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
     const rows=(data||[]) as Profile[];
     setProfiles(rows);
     const mine=rows.find(p=>p.user_id===user.id);
-    if(mine){setProfile(mine);setName(mine.display_name);setBio(mine.bio||'');}
+    if(mine){setProfile(mine);setName(mine.display_name);setBio(mine.bio||'');}else{const fallback=user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'Utilisateur';const row={user_id:user.id,display_name:fallback,avatar_url:null,bio:''};await supabase.from('nexora_profiles').upsert(row,{onConflict:'user_id'});setProfile(row);setName(fallback);setProfiles(current=>[row,...current]);}
   },[user.id]);
   const loadFeed=useCallback(async()=>{
     if(!supabase)return;
@@ -82,7 +82,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
     const row={user_id:user.id,display_name:name.trim(),avatar_url:avatarUrl,bio:bio.trim(),updated_at:new Date().toISOString()};
     const {error}=await supabase.from('nexora_profiles').upsert(row,{onConflict:'user_id'});
     setBusy(false);if(error){onNotice('Profil non enregistré : '+error.message);return;}
-    setProfile(row);setAvatarFile(null);await loadProfiles();onNotice('Profil mis à jour.');
+    setProfile(row);await supabase.auth.updateUser({data:{full_name:name.trim()}});setAvatarFile(null);await loadProfiles();onNotice('Profil mis à jour.');
   };
   const publish=async(e:React.FormEvent)=>{
     e.preventDefault();if(!supabase)return;
@@ -146,7 +146,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
       </form>
       <div style={{display:'grid',gap:14}}>
         {posts.length===0?<div style={panel}><h3>Aucune publication pour le moment</h3><p style={muted}>Votre publication sera la première de la communauté.</p></div>:posts.map(post=><article key={post.id} style={panel}>
-          <div style={{display:'flex',alignItems:'center',gap:10}}>{avatar(profileFor(post.author_id))}<div><b>{authorName(post.author_id)}</b><div style={{fontSize:11,...muted}}>{new Date(post.created_at).toLocaleString('fr-FR')}</div></div></div>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>{avatar(profileFor(post.author_id))}<div><b>{authorName(post.author_id)} {profileFor(post.author_id)&&<span style={{color:'#d8ad4c',fontSize:10}}>✦ PREMIUM</span>}</b><div style={{fontSize:11,...muted}}>{new Date(post.created_at).toLocaleString('fr-FR')}</div></div></div>
           {post.title&&<h3>{post.title}</h3>}{post.description&&<p style={{whiteSpace:'pre-wrap',lineHeight:1.55}}>{post.description}</p>}
           {post.media_url&&post.media_type==='image'&&<img src={post.media_url} alt={post.file_name||'Image du projet'} style={{width:'100%',maxHeight:420,objectFit:'contain',borderRadius:12,background:'#0c0b14'}}/>}
           {post.media_url&&post.media_type==='video'&&<video controls preload="metadata" src={post.media_url} style={{width:'100%',maxHeight:420,borderRadius:12,background:'#0c0b14'}}/>}
@@ -163,7 +163,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
       <div style={{height:430,overflowY:'auto',display:'flex',flexDirection:'column',gap:10,padding:'18px 0'}}>{messages.map(m=><div key={m.id} style={{alignSelf:m.author_id===user.id?'flex-end':'flex-start',maxWidth:'82%',background:m.author_id===user.id?'#38305d':'#201e31',border:'1px solid #37314d',borderRadius:14,padding:'10px 13px'}}><b style={{fontSize:12}}>{m.author_id===user.id?'Vous':authorName(m.author_id)}</b><div style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',marginTop:4}}>{m.body}</div><div style={{fontSize:10,...muted,marginTop:5}}>{new Date(m.created_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div></div>)}</div>
       <form onSubmit={sendChat} style={{display:'flex',gap:8}}><input value={chatDraft} onChange={e=>setChatDraft(e.target.value)} maxLength={1500} placeholder="Écrire un message au salon général…"/><button style={action}><Send size={16}/></button></form>
     </div>}
-    {tab==='profiles'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:14}}>{profiles.map(p=><article key={p.user_id} style={panel}><div style={{display:'flex',alignItems:'center',gap:12}}>{avatar(p)}<div><b>{p.display_name||'Membre Nexora'}</b>{p.user_id===user.id&&<div style={{fontSize:11,color:'#d6b45e'}}>Votre profil</div>}</div></div><p style={{...muted,whiteSpace:'pre-wrap'}}>{p.bio||'Aucune présentation renseignée.'}</p></article>)}</div>}
+    {tab==='profiles'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:14}}>{profiles.map(p=><article key={p.user_id} style={panel}><div style={{display:'flex',alignItems:'center',gap:12}}>{avatar(p)}<div><b>{p.display_name||'Membre Nexora'} {p.user_id===user.id&&isPremium&&<span style={{color:'#d8ad4c',fontSize:10}}>✦ PREMIUM</span>}</b>{p.user_id===user.id&&<div style={{fontSize:11,color:'#d6b45e'}}>Votre profil</div>}</div></div><p style={{...muted,whiteSpace:'pre-wrap'}}>{p.bio||'Aucune présentation renseignée.'}</p></article>)}</div>}
     {tab==='profile'&&<form onSubmit={saveProfile} style={{...panel,maxWidth:650}}>
       <h2 style={{marginTop:0}}>Personnaliser mon profil</h2><div style={{display:'flex',alignItems:'center',gap:14,marginBottom:18}}>{avatar(profile)}<div><b>Photo de profil</b><div style={{...muted,fontSize:12}}>JPG, PNG, WebP ou GIF.</div></div></div>
       <label style={{display:'block',margin:'12px 0 6px'}}>Choisir une photo<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e=>setAvatarFile(e.target.files?.[0]||null)}/></label>
