@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent, CSSProperties } from 'react';
 import { supabase } from './supabase';
 import { ImagePlus, MessageCircle, Heart, Users, Send, UserRound, Upload, Crown, FileText } from 'lucide-react';
 
@@ -65,8 +66,9 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
   },[loadChat,loadFeed]);
 
   const profileFor=(id:string)=>profiles.find(p=>p.user_id===id);
-  const saveProfile=async(e:React.FormEvent)=>{
+  const saveProfile=async(e:FormEvent)=>{
     e.preventDefault();if(!supabase)return;
+    if(avatarFile&&avatarFile.size>5*1024*1024){onNotice('La photo de profil doit faire 5 Mo maximum.');return;}
     if(name.trim().length<2){onNotice('Le nom doit contenir au moins 2 caractères.');return;}
     setBusy(true);let avatarUrl=profile.avatar_url;
     if(avatarFile){
@@ -121,7 +123,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
     setChatDraft('');const {error}=await supabase.from('nexora_global_messages').insert({author_id:user.id,body});
     if(error){setChatDraft(body);onNotice('Message non envoyé : '+error.message);}else await loadChat();
   };
-  const panel:React.CSSProperties={background:'#141321',border:'1px solid #29263d',borderRadius:18,padding:20};
+  const panel:CSSProperties={background:'#141321',border:'1px solid #29263d',borderRadius:18,padding:20};
   const action:React.CSSProperties={background:'#7663df',color:'#fff',border:0,borderRadius:10,padding:'10px 14px',fontWeight:700,cursor:'pointer'};
   const muted:React.CSSProperties={color:'#a7a3ba'};
   const avatar=(p?:Profile)=>p?.avatar_url?<img src={p.avatar_url} alt="" style={{width:42,height:42,borderRadius:14,objectFit:'cover'}}/>:<div style={{width:42,height:42,borderRadius:14,display:'grid',placeItems:'center',background:'#302a4b',color:'#d9d2ff',fontWeight:800}}>{(p?.display_name||'N').slice(0,1).toUpperCase()}</div>;
@@ -131,7 +133,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
     <div className="page-heading"><div><div className="eyebrow">NEXORA COMMUNITY</div><h1>La communauté Nexora</h1><p>Partagez vos projets, découvrez les profils et échangez avec les membres.</p></div></div>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:20}}>{tabs.map(([key,label,Icon])=><button key={key} onClick={()=>setTab(key)} style={{...action,background:tab===key?'#7663df':'#201e31',display:'inline-flex',alignItems:'center',gap:8}}><Icon size={16}/>{label}</button>)}</div>
     {loading?<div className="page-loading">Chargement de la communauté…</div>:<>
-    {tab==='feed'&&<div style={{display:'grid',gridTemplateColumns:'minmax(0,1.1fr) minmax(260px,.9fr)',gap:18,alignItems:'start'}}>
+    {tab==='feed'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start'}}>
       <form onSubmit={publish} style={panel}>
         <h2 style={{marginTop:0}}>Publier un projet</h2><p style={muted}>Présentez une réalisation, une idée ou une recherche de collaboration.</p>
         <label style={{display:'block',margin:'12px 0 6px'}}>Titre<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Nom de votre projet"/></label>
