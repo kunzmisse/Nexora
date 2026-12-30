@@ -259,7 +259,7 @@ function AppShell({session}:{session:any}) {
   const openTasks=tasks.filter(t=>t.status!=='done').length;
   const upcoming=tasks.filter(t=>t.status!=='done'&&t.due_date).sort((a,b)=>(a.due_date||'').localeCompare(b.due_date||'')).slice(0,5);
   const go=(next:Page)=>{setPage(next);window.location.hash='/'+next;setMobileNav(false);setQuery('');setNotice('');};
-  const pageIcon:Record<Page,ReactNode>={overview:<LayoutDashboard size={17}/>,projects:<FolderKanban size={17}/>,tasks:<ListTodo size={17}/>,calendar:<CalendarDays size={17}/>,notes:<BookOpen size={17}/>,github:<Github size={17}/>,team:<Users size={17}/>,settings:<Settings size={17}/>};
+  const pageIcon:Record<Page,ReactNode>={overview:<LayoutDashboard size={17}/>,projects:<FolderKanban size={17}/>,tasks:<ListTodo size={17}/>,calendar:<CalendarDays size={17}/>,notes:<BookOpen size={17}/>,github:<Github size={17}/>,team:<Users size={17}/>,settings:<Settings size={17}/>,admin:<ShieldCheck size={17}/>};
   const pageNav:Page[]=['overview','projects','tasks','calendar','notes','github','team',...(isAdmin?['admin' as Page]:[])];
   const headerSearch=page==='projects'||page==='tasks'||page==='notes'||page==='github';
   const projectFor=(id:string)=>projects.find(p=>p.id===id);
