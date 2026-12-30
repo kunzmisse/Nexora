@@ -28,14 +28,19 @@ export default function GlobalChat({user}:{user:any}) {
       supabase.from('nexora_profiles').select('user_id,display_name,avatar_url,bio').order('updated_at',{ascending:false}).limit(300),
       supabase.from('nexora_global_messages').select('id,author_id,body,created_at,reply_to_id').order('created_at',{ascending:false}).limit(100)
     ]);
-    const people=(p.data||[]) as Profile[];
+    let people=(p.data||[]) as Profile[];
+    if(!people.some(person=>person.user_id===user.id)){
+      const own:Profile={user_id:user.id,display_name:fallback,avatar_url:null};
+      const {data:created}=await supabase.from('nexora_profiles').upsert(own,{onConflict:'user_id'}).select('user_id,display_name,avatar_url,bio').single();
+      if(created)people=[created as Profile,...people];
+    }
     setProfiles(people);
     const rows=((m.data||[]) as Message[]).reverse();
     setMessages(rows);
     if(rows.length){const {data}=await supabase.from('nexora_global_message_reactions').select('*').in('message_id',rows.map(x=>x.id));setReactions((data||[]) as Reaction[]);}else setReactions([]);
     if(m.error)setError('Impossible de charger les messages : '+m.error.message);
     setLoading(false);
-  },[]);
+  },[user.id,fallback]);
 
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{
@@ -44,6 +49,7 @@ export default function GlobalChat({user}:{user:any}) {
     const db=client.channel('nexora-global-chat-db')
       .on('postgres_changes',{event:'*',schema:'public',table:'nexora_global_messages'},()=>{void load();})
       .on('postgres_changes',{event:'*',schema:'public',table:'nexora_global_message_reactions'},()=>{void load();})
+      .on('postgres_changes',{event:'*',schema:'public',table:'nexora_profiles'},()=>{void load();})
       .subscribe();
     return()=>{client.removeChannel(db);};
   },[load]);
