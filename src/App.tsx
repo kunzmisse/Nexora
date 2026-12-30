@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { supabase } from './supabase';
 import { NEXORA_HOME_IMAGE } from './nexora-home-image';
 import {
-  Activity, Code2, KeyRound, Binary, Fingerprint, Globe, Terminal, Braces, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays, Check,
+  Activity, Code2, KeyRound, Binary, Fingerprint, Globe, Terminal, Braces, Database, ArrowDownRight, ArrowUpRight, Bell, BookOpen, CalendarDays, Check,
   CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
   Command, FileText, Filter, FolderGit2, FolderKanban, Github, LayoutDashboard,
   ListTodo, LogOut, Menu, MoreHorizontal, Plus, Search, Settings, ShieldCheck,
