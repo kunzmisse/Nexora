@@ -109,3 +109,45 @@
 .integrated-community-section input::placeholder,.integrated-community-section textarea::placeholder{color:#7587a7!important}
 @media(max-width:720px){.nexora-chat-layout{grid-template-columns:minmax(0,1fr)}.nexora-chat-members{border-left:0;border-top:1px solid #2a3856}.nexora-chat-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.nexora-members-heading,.nexora-no-online,.nexora-chat-guideline{grid-column:1/-1}.nexora-member{min-width:0}.nexora-message-list{height:340px}}
 @media(max-width:520px){.integrated-chat-section,.integrated-community-section{padding:11px;margin-top:15px}.nexora-chat-head{padding:12px;gap:7px}.nexora-chat-title{gap:8px}.nexora-chat-symbol{width:33px;height:33px}.nexora-chat-title h2{font-size:12px}.nexora-chat-title p{font-size:8px}.nexora-online-counter{padding:6px 8px}.nexora-chat-main{padding:9px}.nexora-message-list{height:330px;padding-left:1px;padding-right:1px}.nexora-message-content{padding:8px 9px}.nexora-chat-members{padding:10px}.nexora-message-actions{gap:8px}}
+
+
+/* Profile settings: unified Nexora dark workspace */
+.workspace-avatar-image,.user-avatar-image{display:block;object-fit:cover;overflow:hidden;border:1px solid #52648b}
+.top-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+.nexora-profile-editor{width:100%;max-width:760px;padding:0!important;overflow:hidden;border:1px solid #2c3c5a!important;border-radius:17px!important;background:linear-gradient(145deg,#121d33,#15152b 72%,#1d1732)!important;color:#d4e2f8;box-shadow:0 20px 55px #03081755}
+.nexora-profile-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:23px 24px 20px;border-bottom:1px solid #293a58;background:linear-gradient(105deg,#192b49,#1b1a36)}
+.nexora-profile-kicker{color:#8eaddc;font-size:8px;font-weight:800;letter-spacing:1.4px}
+.nexora-profile-editor-head h2{margin:8px 0 6px!important;color:#e0eaff;font:700 19px Manrope,sans-serif}
+.nexora-profile-editor-head p{max-width:510px;margin:0;color:#91a7c8;font-size:10px;line-height:1.7}
+.nexora-profile-head-icon{width:39px;height:39px;display:grid;place-items:center;flex:none;border:1px solid #41547a;border-radius:12px;background:#243858;color:#a8c9ff}
+.nexora-profile-preview{display:flex;align-items:center;gap:14px;margin:20px 22px;padding:16px;border:1px solid #2b3d5d;border-radius:13px;background:linear-gradient(110deg,#172743,#1a1b35)}
+.nexora-profile-avatar-wrap{width:62px;height:62px;flex:none;overflow:hidden;border:2px solid #536e9a;border-radius:18px;background:#253957}
+.nexora-profile-avatar-wrap img{width:100%!important;height:100%!important;display:block;object-fit:cover;border-radius:inherit!important}
+.nexora-profile-preview-copy{display:grid;gap:4px;min-width:0;flex:1}
+.nexora-profile-preview-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e0eaff;font:700 13px Manrope}
+.nexora-profile-preview-copy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#91a8c8;font-size:9px}
+.nexora-profile-preview-copy small{color:#7189ad;font-size:8px}
+.nexora-avatar-upload{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;padding:9px 11px;border:1px solid #46618b;border-radius:9px;background:#203653;color:#c5dcff;font-size:9px;font-weight:700;cursor:pointer}
+.nexora-avatar-upload:hover{border-color:#779bd0;background:#29466c}
+.nexora-avatar-upload input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;pointer-events:none}
+.nexora-profile-fields{display:grid;gap:16px;padding:2px 22px 18px}
+.nexora-profile-fields label{display:grid;gap:7px;color:#b9cce8;font-size:10px;font-weight:700}
+.nexora-profile-fields label>span{color:#c6d7f0}
+.nexora-profile-fields input,.nexora-profile-fields textarea{width:100%;min-width:0;border:1px solid #354969!important;border-radius:9px!important;outline:0;background:#0d1729!important;color:#dbe8fb!important;padding:12px 13px!important;font-size:11px!important;box-shadow:inset 0 1px 3px #03091655}
+.nexora-profile-fields input:focus,.nexora-profile-fields textarea:focus{border-color:#6d85bd!important;box-shadow:0 0 0 3px #486ca52b}
+.nexora-profile-fields input::placeholder,.nexora-profile-fields textarea::placeholder{color:#687f9f!important}
+.nexora-profile-fields textarea{resize:vertical;min-height:100px;line-height:1.6}
+.nexora-profile-fields small{color:#7e94b4;font-size:8px;font-weight:400}
+.nexora-profile-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 22px;border-top:1px solid #2a3a57;background:#101a2d}
+.nexora-profile-footer>span{color:#7f95b5;font-size:8px;line-height:1.5}
+.nexora-profile-save{padding:10px 14px;border:1px solid #5b7fba;border-radius:9px;background:linear-gradient(120deg,#3768a8,#5a4d9b);color:#e0edff;font-size:9px;font-weight:800;white-space:nowrap}
+.nexora-profile-save:hover{filter:brightness(1.13)}
+.nexora-profile-save:disabled{opacity:.55}
+.settings-layout .settings-card{background:linear-gradient(145deg,#121d32,#15152a)!important;border-color:#2b3c59!important}
+.settings-layout .setting-row{border-color:#2b3b57!important}
+.settings-layout .setting-row span,.settings-layout .settings-card p{color:#91a6c5}
+.settings-layout .setting-row b{color:#d5e3f8}
+.settings-layout .connection-row{border-color:#2b3b57!important;background:#111b2e!important}
+.settings-layout input,.settings-layout textarea,.settings-layout select{background:#0d1729!important;color:#dbe8fb!important;border-color:#354969!important}
+.settings-layout input::placeholder,.settings-layout textarea::placeholder{color:#7085a4!important}
+@media(max-width:620px){.nexora-profile-editor-head{padding:17px 15px}.nexora-profile-preview{margin:14px;padding:12px;gap:10px;flex-wrap:wrap}.nexora-profile-avatar-wrap{width:54px;height:54px}.nexora-profile-preview-copy{min-width:calc(100% - 75px)}.nexora-avatar-upload{margin-left:64px}.nexora-profile-fields{padding:2px 14px 15px}.nexora-profile-footer{align-items:flex-start;flex-direction:column;padding:13px 14px}.nexora-profile-save{width:100%}}
