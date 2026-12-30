@@ -61,8 +61,9 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
   useEffect(()=>{let active=true;(async()=>{setLoading(true);await Promise.all([loadProfiles(),loadFeed(),loadChat()]);if(active)setLoading(false);})();return()=>{active=false;};},[loadProfiles,loadFeed,loadChat]);
   useEffect(()=>{
     if(!supabase)return;
-    const channel=supabase.channel('nexora-community-live').on('postgres_changes',{event:'*',schema:'public',table:'nexora_global_messages'},()=>loadChat()).on('postgres_changes',{event:'*',schema:'public',table:'nexora_posts'},()=>loadFeed()).subscribe();
-    return()=>{supabase.removeChannel(channel);};
+    const client=supabase;
+    const channel=client.channel('nexora-community-live').on('postgres_changes',{event:'*',schema:'public',table:'nexora_global_messages'},()=>loadChat()).on('postgres_changes',{event:'*',schema:'public',table:'nexora_posts'},()=>loadFeed()).subscribe();
+    return()=>{client.removeChannel(channel);};
   },[loadChat,loadFeed]);
 
   const profileFor=(id:string)=>profiles.find(p=>p.user_id===id);
