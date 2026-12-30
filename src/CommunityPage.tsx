@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent, CSSProperties } from 'react';
 import { supabase } from './supabase';
-import { ImagePlus, MessageCircle, Heart, Users, Send, UserRound, Upload, Crown, FileText } from 'lucide-react';
+import { ImagePlus, MessageCircle, Heart, Users, Send, UserRound, Upload, Crown, FileText, Trash2, Video, Images, FolderOpen, Search } from 'lucide-react';
 
-type Tab = 'feed'|'chat'|'profiles'|'profile';
+type Tab = 'feed'|'library'|'chat'|'profiles'|'profile';
 type Profile = { user_id:string; display_name:string; avatar_url:string|null; bio:string };
 type Post = { id:string; author_id:string; title:string; description:string; media_url:string|null; media_type:'image'|'video'|'file'|null; file_name:string|null; file_size:number|null; created_at:string };
 type ChatMessage = { id:string; author_id:string; body:string; created_at:string };
@@ -13,6 +13,8 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
   useEffect(()=>{if(view)setTab(view);},[view]);
   const [profiles,setProfiles]=useState<Profile[]>([]);
   const [posts,setPosts]=useState<Post[]>([]);
+  const [postFilter,setPostFilter]=useState<'all'|'image'|'video'|'file'>('all');
+  const [postSearch,setPostSearch]=useState('');
   const [likes,setLikes]=useState<string[]>([]);
   const [likeCounts,setLikeCounts]=useState<Record<string,number>>({});
   const [comments,setComments]=useState<Record<string,any[]>>({});
@@ -106,6 +108,15 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
     setBusy(false);if(error){onNotice('Publication impossible : '+error.message);return;}
     setTitle('');setDescription('');setMediaFile(null);await loadFeed();onNotice('Projet publié dans la communauté.');
   };
+  const deletePost=async(post:Post)=>{
+    if(!supabase||post.author_id!==user.id)return;
+    if(!window.confirm('Supprimer définitivement cette publication ?'))return;
+    setBusy(true);
+    const {error}=await supabase.from('nexora_posts').delete().eq('id',post.id).eq('author_id',user.id);
+    if(error){setBusy(false);onNotice('Suppression impossible : '+error.message);return;}
+    if(post.media_url){try{const url=new URL(post.media_url);const marker='/storage/v1/object/public/nexora-community/';const index=url.pathname.indexOf(marker);if(index>=0){const objectPath=decodeURIComponent(url.pathname.slice(index+marker.length));if(objectPath.startsWith(user.id+'/'))await supabase.storage.from('nexora-community').remove([objectPath]);}}catch{}}
+    setBusy(false);await loadFeed();onNotice('Publication supprimée.');
+  };
   const toggleLike=async(post:Post)=>{
     if(!supabase)return;
     if(likes.includes(post.id)){
@@ -133,34 +144,31 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
   const muted:React.CSSProperties={color:'#a7a3ba'};
   const avatar=(p?:Profile)=>p?.avatar_url?<img src={p.avatar_url} alt="" style={{width:42,height:42,borderRadius:14,objectFit:'cover'}}/>:<div style={{width:42,height:42,borderRadius:14,display:'grid',placeItems:'center',background:'#302a4b',color:'#d9d2ff',fontWeight:800}}>{(p?.display_name||'N').slice(0,1).toUpperCase()}</div>;
   const authorName=(id:string)=>profileFor(id)?.display_name||'Membre Nexora';
-  const tabs:[Tab,string,any][]=[['feed','Publications',ImagePlus],['chat','Chat global',MessageCircle],['profiles','Profils',Users],['profile','Mon profil',UserRound]];
+  const tabs:[Tab,string,any][]=[['feed','Publier un projet',ImagePlus],['library','Toutes les publications',FolderOpen],['chat','Chat global',MessageCircle],['profiles','Profils',Users],['profile','Mon profil',UserRound]];
   return <section>
     {!view&&<div className="page-heading"><div><div className="eyebrow">NEXORA COMMUNITY</div><h1>La communauté Nexora</h1><p>Partagez vos projets, découvrez les profils et échangez avec les membres.</p></div></div>}
     {!view&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:20}}>{tabs.map(([key,label,Icon])=><button key={key} onClick={()=>setTab(key)} style={{...action,background:tab===key?'#7663df':'#201e31',display:'inline-flex',alignItems:'center',gap:8}}><Icon size={16}/>{label}</button>)}</div>}
     {loading?<div className="page-loading">Chargement de la communauté…</div>:<>
-    {tab==='feed'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,320px),1fr))',gap:18,alignItems:'start'}}>
-      <form onSubmit={publish} style={panel}>
-        <h2 style={{marginTop:0}}>Publier un projet</h2><p style={muted}>Présentez une réalisation, une idée ou une recherche de collaboration.</p>
-        <label style={{display:'block',margin:'12px 0 6px'}}>Titre<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Nom de votre projet"/></label>
-        <label style={{display:'block',margin:'12px 0 6px'}}>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={5000} rows={5} placeholder="Expliquez votre projet, ses objectifs et son avancement…"/></label>
-        <label style={{display:'block',margin:'12px 0 6px'}}>Photo, vidéo ou fichier<input type="file" accept="image/*,video/mp4,video/webm,.pdf,.txt,.zip" onChange={e=>setMediaFile(e.target.files?.[0]||null)}/></label>
-        <div style={{...muted,fontSize:12,marginBottom:12}}>{isPremium?'Premium : jusqu’à 100 Mo par fichier.':'Gratuit : jusqu’à 20 Mo par fichier.'} Les formats acceptés sont les images, MP4/WebM, PDF, TXT et ZIP.</div>
-        {mediaFile&&<p style={{fontSize:12}}>Fichier : {mediaFile.name} · {(mediaFile.size/1024/1024).toFixed(1)} Mo</p>}
-        <button style={action} disabled={busy}><Upload size={15}/> Publier</button>
+    {tab==='feed'&&<div className="nexora-publish-layout">
+      <form onSubmit={publish} className="nexora-publish-card">
+        <div className="nexora-publish-heading"><div className="nexora-publish-icon"><ImagePlus size={20}/></div><div><span className="nexora-publish-kicker">ESPACE CRÉATIF</span><h2>Présentez votre projet</h2><p>Partagez une réalisation, une idée ou un document avec la communauté.</p></div></div>
+        <div className="nexora-publish-fields"><label>Titre du projet<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} placeholder="Ex. Application de gestion…"/></label><label>Description<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={5000} rows={6} placeholder="Présentez le contexte, les objectifs et les points forts de votre projet…"/></label>
+        <label className="nexora-upload-zone"><Upload size={23}/><b>{mediaFile?mediaFile.name:'Ajouter une photo, une vidéo ou un fichier'}</b><span>{mediaFile?((mediaFile.size/1024/1024).toFixed(1)+' Mo · Cliquez pour modifier'):'JPG, PNG, GIF, MP4, WebM, PDF, TXT ou ZIP'}</span><input type="file" accept="image/*,video/mp4,video/webm,.pdf,.txt,.zip" onChange={e=>setMediaFile(e.target.files?.[0]||null)}/></label>
+        <div className="nexora-publish-limit">{isPremium?'Premium · 100 Mo maximum':'Gratuit · 20 Mo maximum'} par fichier.</div></div>
+        <div className="nexora-publish-footer"><span>Votre publication sera visible dans la bibliothèque communautaire.</span><button className="nexora-publish-submit" disabled={busy}><Send size={15}/>{busy?'Publication…':'Publier le projet'}</button></div>
       </form>
-      <div style={{display:'grid',gap:14}}>
-        {posts.length===0?<div style={panel}><h3>Aucune publication pour le moment</h3><p style={muted}>Votre publication sera la première de la communauté.</p></div>:posts.map(post=><article key={post.id} style={panel}>
-          <div style={{display:'flex',alignItems:'center',gap:10}}>{avatar(profileFor(post.author_id))}<div><b>{authorName(post.author_id)}</b><div style={{fontSize:11,...muted}}>{new Date(post.created_at).toLocaleString('fr-FR')}</div></div></div>
-          {post.title&&<h3>{post.title}</h3>}{post.description&&<p style={{whiteSpace:'pre-wrap',lineHeight:1.55}}>{post.description}</p>}
-          {post.media_url&&post.media_type==='image'&&<img src={post.media_url} alt={post.file_name||'Image du projet'} style={{width:'100%',maxHeight:420,objectFit:'contain',borderRadius:12,background:'#0c0b14'}}/>}
-          {post.media_url&&post.media_type==='video'&&<video controls preload="metadata" src={post.media_url} style={{width:'100%',maxHeight:420,borderRadius:12,background:'#0c0b14'}}/>}
-          {post.media_url&&post.media_type==='file'&&<a href={post.media_url} target="_blank" rel="noreferrer" style={{display:'flex',gap:8,alignItems:'center',padding:12,background:'#201e31',borderRadius:10,color:'#d9d2ff'}}><FileText size={17}/>{post.file_name||'Ouvrir le fichier'}</a>}
-          <div style={{display:'flex',gap:16,marginTop:14}}><button onClick={()=>toggleLike(post)} style={{background:'none',border:0,color:likes.includes(post.id)?'#ef7899':'#c3bfd3',display:'inline-flex',alignItems:'center',gap:6,cursor:'pointer'}}><Heart size={17} fill={likes.includes(post.id)?'currentColor':'none'}/>{likeCounts[post.id]||0} J’aime</button><span style={{...muted,fontSize:13,display:'inline-flex',alignItems:'center',gap:5}}><MessageCircle size={16}/>{(comments[post.id]||[]).length} commentaires</span></div>
-          <div style={{marginTop:12,display:'grid',gap:8}}>{(comments[post.id]||[]).map((c:any)=><div key={c.id} style={{background:'#201e31',padding:10,borderRadius:9,fontSize:13}}><b>{authorName(c.author_id)}</b><div>{c.body}</div></div>)}
-            <div style={{display:'flex',gap:8}}><input value={commentDrafts[post.id]||''} onChange={e=>setCommentDrafts(x=>({...x,[post.id]:e.target.value}))} placeholder="Écrire un commentaire…" maxLength={1500}/><button style={action} onClick={()=>addComment(post.id)}>Envoyer</button></div>
-          </div>
-        </article>)}
-      </div>
+      <aside className="nexora-publish-aside"><div className="nexora-publish-aside-icon"><FolderOpen size={20}/></div><h3>Votre espace de partage</h3><p>Retrouvez ensuite tous les projets, images, vidéos et documents dans une bibliothèque dédiée.</p><div className="nexora-publish-stat"><b>{posts.length}</b><span>publications disponibles</span></div><button type="button" onClick={()=>setTab('library')}>Explorer les publications <span>→</span></button></aside>
+    </div>}
+    {tab==='library'&&<div className="nexora-library">
+      <div className="nexora-library-head"><div><span className="nexora-publish-kicker">BIBLIOTHÈQUE COMMUNAUTAIRE</span><h2>Toutes les publications</h2><p>Explorez les projets, photos, vidéos et fichiers partagés sur Nexora.</p></div><div className="nexora-library-total"><b>{posts.length}</b><span>éléments</span></div></div>
+      <div className="nexora-library-toolbar"><div className="nexora-library-filters">{([{key:'all',label:'Tout',icon:FolderOpen},{key:'image',label:'Photos',icon:Images},{key:'video',label:'Vidéos',icon:Video},{key:'file',label:'Fichiers',icon:FileText}] as const).map(item=><button type="button" key={item.key} className={postFilter===item.key?'active':''} onClick={()=>setPostFilter(item.key)}><item.icon size={15}/>{item.label}</button>)}</div><label className="nexora-library-search"><Search size={15}/><input value={postSearch} onChange={e=>setPostSearch(e.target.value)} placeholder="Rechercher une publication…"/></label></div>
+      {posts.filter(p=>(postFilter==='all'||p.media_type===postFilter)&&(!postSearch.trim()||[p.title,p.description,p.file_name].filter(Boolean).join(' ').toLowerCase().includes(postSearch.toLowerCase()))).length===0?<div className="nexora-library-empty"><FolderOpen size={30}/><b>Aucune publication trouvée</b><span>Essayez un autre filtre ou publiez le premier projet.</span></div>:<div className="nexora-library-grid">{posts.filter(p=>(postFilter==='all'||p.media_type===postFilter)&&(!postSearch.trim()||[p.title,p.description,p.file_name].filter(Boolean).join(' ').toLowerCase().includes(postSearch.toLowerCase()))).map(post=><article className="nexora-publication-card" key={post.id}>
+        <div className="nexora-publication-media">{post.media_url&&post.media_type==='image'?<img src={post.media_url} alt={post.file_name||post.title||'Photo publiée'}/>:post.media_url&&post.media_type==='video'?<video controls preload="metadata" src={post.media_url}/>:<div className="nexora-publication-file"><FileText size={30}/><b>{post.file_name||'Document partagé'}</b><a href={post.media_url||'#'} target="_blank" rel="noreferrer">Ouvrir le fichier</a></div>}{!post.media_url&&<div className="nexora-publication-no-media"><FolderOpen size={25}/><span>Publication de projet</span></div>}</div>
+        <div className="nexora-publication-body"><div className="nexora-publication-author">{avatar(profileFor(post.author_id))}<div><b>{authorName(post.author_id)}</b><span>{new Date(post.created_at).toLocaleString('fr-FR')}</span></div>{post.author_id===user.id&&<button type="button" className="nexora-delete-publication" disabled={busy} onClick={()=>deletePost(post)} title="Supprimer ma publication" aria-label="Supprimer ma publication"><Trash2 size={16}/></button>}</div>
+        {post.title&&<h3>{post.title}</h3>}{post.description&&<p className="nexora-publication-description">{post.description}</p>}
+        <div className="nexora-publication-actions"><button type="button" onClick={()=>toggleLike(post)} className={likes.includes(post.id)?'liked':''}><Heart size={16} fill={likes.includes(post.id)?'currentColor':'none'}/>{likeCounts[post.id]||0} J’aime</button><span><MessageCircle size={15}/>{(comments[post.id]||[]).length} commentaires</span></div>
+        <div className="nexora-publication-comments">{(comments[post.id]||[]).map((comment:any)=><div key={comment.id}><b>{authorName(comment.author_id)}</b><span>{comment.body}</span></div>)}<form onSubmit={e=>{e.preventDefault();addComment(post.id);}}><input value={commentDrafts[post.id]||''} onChange={e=>setCommentDrafts(x=>({...x,[post.id]:e.target.value}))} placeholder="Ajouter un commentaire…" maxLength={1500}/><button type="submit">Envoyer</button></form></div>
+        </div></article>)}</div>}
     </div>}
     {tab==='chat'&&<div style={{...panel,maxWidth:900,margin:'0 auto'}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}><div><h2 style={{margin:'0 0 5px'}}>Salon général</h2><p style={{...muted,margin:0}}>Échangez avec les membres de Nexora en temps réel.</p></div><span style={{fontSize:11,color:'#8ce0b5'}}>● EN DIRECT</span></div>
