@@ -333,7 +333,6 @@ function AppShell({session}:{session:any}) {
 }
 
 function userRole(session:any){return session?.user?.app_metadata?.role||'user';}
-function userRole(session:any){return session?.user?.app_metadata?.role||'user';}
 function Metric({icon,label,value,detail,tone}:{icon:ReactNode;label:string;value:string|number;detail:string;tone:string}) {
   return <article className="metric-card"><div className="metric-top"><span>{label}</span><div className={'metric-icon '+tone}>{icon}</div></div><div className="metric-value">{value}</div><small>{detail}</small></article>;
 }
