@@ -66,9 +66,9 @@ export default function CommunityPage({user,isPremium,onNotice,view}:{user:any;i
   useEffect(()=>{
     if(!supabase)return;
     const client=supabase;
-    const channel=client.channel('nexora-community-live').on('postgres_changes',{event:'*',schema:'public',table:'nexora_global_messages'},()=>loadChat()).on('postgres_changes',{event:'*',schema:'public',table:'nexora_posts'},()=>loadFeed()).subscribe();
+    const channel=client.channel('nexora-community-live').on('postgres_changes',{event:'*',schema:'public',table:'nexora_global_messages'},()=>loadChat()).on('postgres_changes',{event:'*',schema:'public',table:'nexora_posts'},()=>loadFeed()).on('postgres_changes',{event:'*',schema:'public',table:'nexora_profiles'},()=>loadProfiles()).subscribe();
     return()=>{client.removeChannel(channel);};
-  },[loadChat,loadFeed]);
+  },[loadChat,loadFeed,loadProfiles]);
 
   const profileFor=(id:string)=>profiles.find(p=>p.user_id===id);
   const saveProfile=async(e:FormEvent)=>{
