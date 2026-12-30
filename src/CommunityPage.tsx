@@ -146,7 +146,7 @@ export default function CommunityPage({user,isPremium,onNotice}:{user:any;isPrem
       </form>
       <div style={{display:'grid',gap:14}}>
         {posts.length===0?<div style={panel}><h3>Aucune publication pour le moment</h3><p style={muted}>Votre publication sera la première de la communauté.</p></div>:posts.map(post=><article key={post.id} style={panel}>
-          <div style={{display:'flex',alignItems:'center',gap:10}}>{avatar(profileFor(post.author_id))}<div><b>{authorName(post.author_id)} {profileFor(post.author_id)&&<span style={{color:'#d8ad4c',fontSize:10}}>✦ PREMIUM</span>}</b><div style={{fontSize:11,...muted}}>{new Date(post.created_at).toLocaleString('fr-FR')}</div></div></div>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>{avatar(profileFor(post.author_id))}<div><b>{authorName(post.author_id)}</b><div style={{fontSize:11,...muted}}>{new Date(post.created_at).toLocaleString('fr-FR')}</div></div></div>
           {post.title&&<h3>{post.title}</h3>}{post.description&&<p style={{whiteSpace:'pre-wrap',lineHeight:1.55}}>{post.description}</p>}
           {post.media_url&&post.media_type==='image'&&<img src={post.media_url} alt={post.file_name||'Image du projet'} style={{width:'100%',maxHeight:420,objectFit:'contain',borderRadius:12,background:'#0c0b14'}}/>}
           {post.media_url&&post.media_type==='video'&&<video controls preload="metadata" src={post.media_url} style={{width:'100%',maxHeight:420,borderRadius:12,background:'#0c0b14'}}/>}
