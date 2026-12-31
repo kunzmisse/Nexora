@@ -35,6 +35,6 @@ export default function handler(req: ApiRequest, res: ApiResponse) {
       { method: 'GET', path: '/api/v1/projects/{id}/tasks', authentication: 'required', description: 'Tasks for an accessible project.' },
       { method: 'GET', path: '/api/v1/notes', authentication: 'required', description: 'Notes visible to the current user.' }
     ],
-    documentation: 'https://nexora-kunzmisses-projects.vercel.app/docs/nexora-api-v1'
+    documentation: 'https://github.com/kunzmisse/Nexora/blob/main/docs/nexora-api-v1.md'
   });
 }
