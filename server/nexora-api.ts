@@ -48,8 +48,9 @@ export async function authenticateRequest(req: ApiRequest, res: ApiResponse) {
     return null;
   }
 
-  const url = process.env.VITE_SUPABASE_URL;
-  const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const runtime = globalThis as typeof globalThis & { process?: { env?: Record<string, string | undefined> } };
+  const url = runtime.process?.env?.VITE_SUPABASE_URL;
+  const key = runtime.process?.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
     res.status(503).json({
       ok: false,
