@@ -1,4 +1,4 @@
-import { authenticateRequest, internalError, prepareRequest, type ApiRequest, type ApiResponse } from '../../../server/nexora-api';
+import { authenticateRequest, internalError, prepareRequest, type ApiRequest, type ApiResponse } from '../../server/nexora-api';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (!prepareRequest(req, res)) return;
