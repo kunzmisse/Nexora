@@ -9,7 +9,7 @@ type ApiResponse = {
 export default function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -25,11 +25,16 @@ export default function handler(req: ApiRequest, res: ApiResponse) {
     ok: true,
     name: 'Nexora API',
     version: 'v1',
-    description: 'Public read-only API for Nexora service information.',
+    description: 'Authenticated, user-scoped access to Nexora workspace data.',
+    authentication: 'Bearer Supabase access token',
     endpoints: [
-      { method: 'GET', path: '/api/v1', description: 'API overview and endpoint directory.' },
-      { method: 'GET', path: '/api/v1/status', description: 'Service health and version.' }
+      { method: 'GET', path: '/api/v1', authentication: 'none', description: 'API overview.' },
+      { method: 'GET', path: '/api/v1/status', authentication: 'none', description: 'Service status.' },
+      { method: 'GET', path: '/api/v1/me', authentication: 'required', description: 'Current user, profile and plan.' },
+      { method: 'GET', path: '/api/v1/projects', authentication: 'required', description: 'Projects the current user may access.' },
+      { method: 'GET', path: '/api/v1/projects/{id}/tasks', authentication: 'required', description: 'Tasks for an accessible project.' },
+      { method: 'GET', path: '/api/v1/notes', authentication: 'required', description: 'Notes visible to the current user.' }
     ],
-    documentation: 'https://nexora-kunzmisses-projects.vercel.app/api/v1'
+    documentation: 'https://nexora-kunzmisses-projects.vercel.app/docs/nexora-api-v1'
   });
 }
